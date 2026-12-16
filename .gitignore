@@ -25,6 +25,11 @@ __pycache__/
 *.png
 !/assets/team-?.png
 !/references/example.png
+!/references/banner.png
+!/references/cards/cover.png
+!/references/cards/lineup.png
+!/references/cards/calendar.png
+!/references/cards/cost.png
 *.zip
 *.txt
 !/requirements.txt

@@ -795,6 +795,13 @@ def footer(c, r):
         "UTC" + offset[0] + str(int(offset[1:3])) + (":" + offset[3:] if offset[3:] != "00" else "")
     )
     note = f"截至 {end} {tz}"
+    if r.parts:
+        if r.earliest_end != r.end:
+            between = " / " if len(r.parts) == 2 else " 至 "
+            label = "分别截至" if len(r.parts) == 2 else "截止范围"
+            tz = tz if r.earliest_end.utcoffset() == r.end.utcoffset() else r.tz_name
+            note = f"{label} {r.earliest_end:%m.%d %H:%M}{between}{r.end:%m.%d %H:%M} {tz}"
+        note = f"{len(r.parts)} 份记录 · " + note
     if r.evaluations[0]:
         note += f" · 含 {r.evaluations[0]:,} 次评测"
     if r.active_bins:
@@ -802,7 +809,7 @@ def footer(c, r):
     note += " · 按 API 美元标价估算"
     if r.sample:
         note = "示例数据 · " + note
-    c.txt(47, 981, note, 16, 550, MUTED, cap=780)
+    c.txt(47, 981, note, 16, 550, MUTED, cap=855)
     c.txt(
         1553,
         981,

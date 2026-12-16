@@ -1,11 +1,11 @@
 ---
 name: token-muse
-description: 统计本地 AI Agent 或编程助手的年度 Token 用量，按公开 API 标价估算费用，把模型前三名、Q 版拟人角色、称号、活跃日历和用量趋势做成一张中文 PNG。用于用户要求 Token 年度报告、Agent 年终总结图、AI 用量海报、离线 token wrapped 或重绘已导出的 Token Muse 快照时。Supports Chinese or English requests for local annual AI token recap cards.
+description: 在本机统计 Codex、Claude Code 等 Agent 的年度 Token 用量和 API 估价，一次生成一张中文横版总览与四张小红书竖图，带 Q 版前三名、双称号和活跃日历。适用于 AI 年度图鉴、年终总结图、离线 token wrapped、用量海报、合并多台电脑的 Token Muse 快照或重绘历史报告。Supports Chinese or English requests for local AI usage recaps, multi-device snapshots and RedNote cards.
 ---
 
 # Token Muse
 
-在本机运行随包脚本生成 PNG。统计、计价和出图只用本机日志与随包素材、字体、价格，不调用网页、图片生成服务、外部统计 CLI 或联网安装器。
+用随包脚本统计一次，默认同时交付一张横版总览和四张编号竖图。无需询问比例，也无需为竖图重新扫描。统计和渲染只用本机文件，不调用网站、图片生成服务、外部统计 CLI 或联网安装器。
 
 ## 首次安装并出图
 
@@ -17,8 +17,10 @@ description: 统计本地 AI Agent 或编程助手的年度 Token 用量，按�
 
 ## 选择数据
 
-- 在当前任务目录中选一个未占用的 PNG 路径。命令中的路径用引号包裹。
-- 明确要求示例、验证排版或不读取真实数据时，使用 `--demo`。用户给出 JSON 快照或 CSV 时，使用 `--input "<path>"`，不要另扫系统。JSON 快照自带年份和时区。
+- 在当前任务目录中选一个未占用的 PNG 路径。将报告放在公开仓库之外。命令中的路径用引号包裹。
+- 明确要求示例、验证排版或不读取真实数据时，使用 `--demo`。只要求重绘 JSON 快照、合并包 ZIP 或 CSV 时，使用 `--input "<path>"`，不要另扫系统。快照自带年份和时区。
+- 要求把另一台电脑的快照与本机合并时，使用 `--merge "<snapshot-A.json 或合并包.zip>"`，默认将本机统计到对方快照的截止时刻。需要更新到另一个明确的本机截止时刻时加 `--until`。若用户提供两份快照，使用 `--input "<本机快照>" --merge "<另一份>"`，额外设备重复 `--merge`。合并包直接传给脚本，只读快照，不解压或运行其中的代码。
+- 合并仅用于独立来源。存在已同步日志时不要直接相加。检测到重复时保留原件并提示核对。交付合并结果时说明两边的截止差异和会话级去重限制。只有汇总时长的旧快照不能对齐时段，图上会省略时长。
 - 要求更新旧快照时，使用 `--baseline "<path>"` 追加同年后续记录。检查工作目录内用户明确指定或可明确归属的旧快照，切勿把快照和同一时段的原始日志再相加。
 - 首次统计默认读取当前用户目录内已适配的日志。指定年份用 `--year 2026`，时区用 `--tz Asia/Taipei`，仅指定的工具用 `--sources claude,codex`。如给定独立根目录，使用 `--home "<root>"`。用 `--list-sources` 检查来源名称。用户要求恢复历史缓存时，可加 `--archives` 比对 TokScale 和 CC Switch。
 - 用户未提供公开署名时，省略 `--handle`，不要读取账号、Git 配置或电脑用户名来填充。签名可用中文、英文、数字、空格、点、下划线、短横线。
@@ -31,12 +33,14 @@ description: 统计本地 AI Agent 或编程助手的年度 Token 用量，按�
 ```sh
 sh "<skill>/scripts/run" --out "<output.png>"
 sh "<skill>/scripts/run" --input "<snapshot.json>" --handle "<name>" --out "<output.png>"
+sh "<skill>/scripts/run" --merge "<snapshot-A.json>" --out "<combined.png>"
 ```
 
 macOS 和 Linux 使用 `sh` 启动，兼容解压后没有可执行权限的脚本。Windows 使用安装环境中的 Python 执行 `python -B "<skill>/scripts/token_muse.py"`，参数相同。脚本需要本地 Python 3.10+ 和 Pillow 10+。Python 3.14 之前读取 Zstandard 压缩记录需要 zstandard。详细参数和离线安装见 [README](README.md)。
 
 ## 核验与交付
 
-- 日志可能很大，等待命令结束。确认状态码为零、目标文件存在且可解码。默认尺寸为 3200 × 2000。禁止将本地原始记录读入对话、打印对话片段、上传文件或发送遥测。只在用户要求报告数字时加 `--stats`。需要单价核对时才使用 `--audit`，需要保存可复用的统计数据时才使用 `--export`。
-- 只返回用户要求的本地文件链接。用户要求在聊天中直接展示时再内嵌成图。不要擅自发布。明确 API 折算与实际账单的区别，必要时提示有缺价型号或缺失记录。金额可能引用公开渠道价或历史参考价。明确标记免费的型号和没有报价的型号应分开说明。
+- 等待命令结束并检查退出状态。以 `年度图.png` 为例，核验横图 3200 × 2000 与 `年度图-小红书/` 下的 `01-年度图鉴.png`、`02-主力阵容.png`、`03-活跃日历.png`、`04-用量折算.png` 均可解码。竖图默认 1440 × 1920。例外是 `--gallery` 只导出一张角色图，`--coverage` 和 `--list-sources` 不出图。
+- 返回横图和四张竖图的本地链接，竖图按 01–04 排列。可用套图目录或只含成图的压缩包方便用户取用。用户要求直接展示时内嵌成图。说明 API 折算、计价覆盖和实际账单的区别，必要时提示缺价或缺失记录。
+- 不将本地原始记录读入对话、打印对话片段、上传文件或发送遥测。只在用户要求报告数字时加 `--stats`。需要核对单价时用 `--audit`，需要保留私人统计快照时用 `--export`。快照可能含五分钟活跃时段，不能混入分享包。
 - 没有有效用量时报告空结果，不用示例冒充。若出现压缩依赖、缺失时间、数据库快照等警告，按 [统计口径](references/method.md) 说明限制。

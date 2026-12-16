@@ -8,6 +8,7 @@ import socket
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
@@ -17,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT))
 import check_install  # noqa: E402
+from muse.cards import CARD_NAMES  # noqa: E402
 from muse.poster import ART, cast, render  # noqa: E402
 from muse.report import Report  # noqa: E402
 from token_muse import entry  # noqa: E402
@@ -178,6 +180,131 @@ class Offline(unittest.TestCase):
             code, out, err = self.invoke("--demo", "--stats", "--out", self.image, "--scale", 1)
         self.assertEqual(code, 0, err)
         self.assertTrue(json.loads(out)["sample"])
+        self.assertEqual(json.loads(out)["portrait_count"], 4)
+        self.check_pages(1)
+
+    def check_pages(self, scale):
+        folder = self.image.with_name(self.image.stem + "-小红书")
+        self.assertEqual(sorted(p.name for p in folder.iterdir()), list(CARD_NAMES))
+        for page in folder.iterdir():
+            with Image.open(page) as im:
+                self.assertEqual(im.size, (720 * scale, 960 * scale))
+                self.assertEqual(im.format, "PNG")
+                self.assertFalse(im.info)
+                im.verify()
+            self.assertNotIn(self.secret.encode(), page.read_bytes())
+
+    def test_merge_home_with_archive_then_replay_without_logs(self):
+        other = Report(2023, "UTC", "2023-01-01T01:02")
+        other.add(
+            "2023-01-01",
+            "Codex",
+            6,
+            10,
+            4,
+            "gpt-5.4",
+            ts_ms=int(other.start.timestamp() + 3660) * 1000,
+        )
+        kit = self.home / "kit.zip"
+        with zipfile.ZipFile(kit, "w") as z:
+            z.writestr("kit/snapshot-a.json", json.dumps(other.snapshot()))
+            z.writestr("kit/scripts/run", self.secret)
+        code, out, err = self.invoke(
+            "--home",
+            self.home,
+            "--sources",
+            "claude",
+            "--merge",
+            kit,
+            "--export",
+            self.snap,
+            "--out",
+            self.image,
+            "--stats",
+        )
+        self.assertEqual(code, 0, err)
+        results = json.loads(out)
+        self.assertEqual(results["total"], 230)
+        self.assertEqual(results["until_exclusive"], other.end.isoformat())
+        self.assertEqual(results["active_5min_bins"], 1)
+        self.assertEqual(results["snapshot_count"], 2)
+        self.assertNotIn(self.secret, self.snap.read_text(encoding="utf-8"))
+        with Image.open(self.image) as im:
+            self.assertEqual(im.size, (3200, 2000))
+        self.check_pages(2)
+        local = Report(2023, "UTC", "2023-01-01T01:02")
+        local.add(
+            "2023-01-01",
+            "Claude Code",
+            130,
+            50,
+            30,
+            "claude-opus-4-6",
+            write=10,
+            ts_ms=int(local.start.timestamp() + 3600) * 1000,
+        )
+        b = self.home / "b.json"
+        b.write_text(json.dumps(local.snapshot()), encoding="utf-8")
+        with patch("muse.collect.collect", side_effect=AssertionError("unexpected scan")):
+            code, out, err = self.invoke(
+                "--input",
+                b,
+                "--merge",
+                kit,
+                "--out",
+                self.image,
+                "--stats",
+                "--force",
+                "--export",
+                self.snap,
+                "--scale",
+                1,
+            )
+            self.assertEqual(code, 0, err)
+            self.check_pages(1)
+            for k, v in json.loads(out).items():
+                self.assertEqual(v, results[k], k)
+            code, _, err = self.invoke(
+                "--input", self.snap, "--merge", kit, "--out", self.image, "--force"
+            )
+            self.assertEqual(code, 2)
+            self.assertIn("重复", err)
+
+    def test_preflight_and_failed_portrait_preserve_existing_files(self):
+        folder = self.home / "year-小红书"
+        folder.mkdir()
+        last = folder / CARD_NAMES[-1]
+        last.write_bytes(b"existing portrait")
+        with patch("muse.collect.collect", side_effect=AssertionError("unexpected scan")):
+            code, _, err = self.invoke("--out", self.image)
+        self.assertEqual(code, 2)
+        self.assertIn("同名文件", err)
+        self.assertFalse(self.image.exists())
+        self.image.write_bytes(b"old wide")
+        with patch("muse.cards.render_card", side_effect=OSError("out of space")):
+            code, _, _ = self.invoke(
+                "--demo", "--out", self.image, "--export", self.snap, "--scale", 1, "--force"
+            )
+        self.assertEqual(code, 2)
+        self.assertEqual(self.image.read_bytes(), b"old wide")
+        self.assertEqual(last.read_bytes(), b"existing portrait")
+        self.assertFalse(self.snap.exists())
+        self.assertFalse(list(self.home.rglob(".token-muse-*")))
+
+    def test_reject_unsafe_output_and_unsupported_merge_modes(self):
+        test = self.home / "snap.json"
+        test.write_text("untouched", encoding="utf-8")
+        for args in [
+            ("--demo",),
+            ("--gallery",),
+            ("--coverage",),
+            ("--input", "data.csv"),
+            ("--export", test, "--force"),
+        ]:
+            code, _, _ = self.invoke(*args, "--merge", test, "--out", self.image)
+            self.assertEqual(code, 2)
+            self.assertFalse(self.image.exists())
+        self.assertEqual(test.read_text(encoding="utf-8"), "untouched")
 
     def test_coverage_and_gallery_never_read_a_home(self):
         with patch("muse.collect.collect", side_effect=AssertionError("unexpected scan")):
@@ -203,6 +330,8 @@ class Offline(unittest.TestCase):
         self.assertEqual(stats["unpriced_rows"], 0)
         with Image.open(self.image) as im:
             self.assertNotEqual(im.getpixel((1406, 774)), (23, 38, 64))
+        with Image.open(self.home / "year-小红书" / CARD_NAMES[-1]) as im:
+            self.assertNotEqual(im.getpixel((512, 720)), (255, 255, 255))
 
     def test_art_sources_and_order(self):
         for brand, variants in ART.items():

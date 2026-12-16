@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 MODULES = (
-    "__init__ archives collect databases errors honors poster pricing reader "
+    "__init__ archives cards collect databases errors honors merge poster pricing reader "
     "report repo_qr rollouts streams"
 )
 REQUIRED = (

@@ -6,6 +6,8 @@ import csv
 import json
 import os
 import re
+import zipfile
+import zlib
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -125,6 +127,9 @@ class Report:
         self.records = 0
         self._earlier_bins = 0
         self._bins = set()
+        self.time_unknown = False
+        self.parts = ()
+        self.earliest_end = self.end
         self.traces = set()
         self.evaluations = (0, 0)
         self.sample = False
@@ -137,11 +142,11 @@ class Report:
 
     @property
     def active_bins(self):
-        return self._earlier_bins + len(self._bins)
+        return 0 if self.time_unknown else self._earlier_bins + len(self._bins)
 
     @property
     def tail(self):
-        return int(self.end.timestamp() // 300) in self._bins
+        return not self.time_unknown and int(self.end.timestamp() // 300) in self._bins
 
     def add(self, d, client, inp, cache, out, model=OTHER, *, write=0, ts_ms=None):
         d = self.key(d)
@@ -174,9 +179,12 @@ class Report:
         for k, vals in base.versions.items():
             self.versions[k] = vals[:]
         self.records = base.records
-        self._earlier_bins = base.active_bins - int(base.tail)
-        if base.tail:
-            self._bins.add(int(base.end.timestamp() // 300))
+        self._earlier_bins = base._earlier_bins
+        self._bins = base._bins.copy()
+        self.time_unknown = base.time_unknown
+        self.parts = base.parts
+        if self.parts:
+            self.earliest_end = base.earliest_end
         self.traces.update(base.traces)
         self.evaluations = base.evaluations
 
@@ -245,7 +253,7 @@ class Report:
 
     def snapshot(self):
         self.finish()
-        return {
+        result = {
             "format": "token-muse/2",
             "year": self.year,
             "timezone": self.tz_name,
@@ -259,17 +267,64 @@ class Report:
             "activity_only": sorted(d.isoformat() for d in self.traces),
             "evaluations": list(self.evaluations),
         }
+        # Optional v2 extension. Old scalar snapshots remain usable on their own.
+        if self.time_unknown:
+            result["time_unknown"] = True
+        elif not self._earlier_bins and self._bins:
+            result["active_bin_ids"] = sorted(self._bins)
+        if self.parts:
+            result["parts"] = list(self.parts)
+            result["earliest_until"] = self.earliest_end.isoformat()
+        return result
 
     @classmethod
     def load(cls, path):
-        raw = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+        path = Path(path)
+        if path.suffix.lower() == ".zip":
+            # Read one bounded, explicitly named counter file. Do not extract
+            # the archive, run its scripts, or import its copy of the skill.
+            try:
+                with zipfile.ZipFile(path) as z:
+                    candidates = [
+                        i
+                        for i in z.infolist()
+                        if re.fullmatch(
+                            r"snapshot(?:[-_][^/\\]+)?[.]json", i.filename.split("/")[-1], re.I
+                        )
+                        and not i.filename.startswith("__MACOSX/")
+                    ]
+                    if len(candidates) != 1:
+                        raise InputError("压缩包应含唯一的 snapshot-*.json，或直接指定快照文件")
+                    item = candidates[0]
+                    if item.file_size > 32 * 1024 * 1024 or item.flag_bits & 1:
+                        raise InputError("合并包中的快照须不大于 32 MiB 且未加密")
+                    raw = json.loads(z.read(item).decode("utf-8-sig"))
+            except (zipfile.BadZipFile, zlib.error, NotImplementedError, EOFError) as exc:
+                raise InputError("无法读取合并包。请改用原始 JSON 快照") from exc
+        else:
+            raw = json.loads(path.read_text(encoding="utf-8-sig"))
         if not isinstance(raw, dict) or raw.get("format") != "token-muse/2":
             raise InputError("快照须为 token-muse/2 格式")
+        if (
+            type(raw.get("year")) is not int
+            or not isinstance(raw.get("timezone"), str)
+            or not raw["timezone"]
+            or not isinstance(raw.get("until"), str)
+            or not raw["until"]
+            or not isinstance(raw.get("usage"), list)
+        ):
+            raise InputError("快照缺少年份、时区、截止时刻或用量")
         r = cls(raw["year"], raw["timezone"], raw["until"])
         r.sample = raw.get("sample", False)
         for d, name, inp, cache, out in raw["usage"]:
+            if (r.key(d), label(name)) in r.rows:
+                raise InputError("快照的每日工具汇总出现重复行")
             r.add(d, label(name), inp, cache, out)
         if "versions" in raw:
+            if not isinstance(raw["versions"], dict) or any(
+                not isinstance(row, list) or len(row) != 4 for row in raw["versions"].values()
+            ):
+                raise InputError("快照中每个型号都应有四项计数")
             r.versions.clear()
             r.versions.update(raw["versions"])
         r.records = uint(raw.get("records", r.records))
@@ -281,6 +336,41 @@ class Report:
                 raise InputError("快照尾段没有活跃记录")
             r._earlier_bins -= 1
             r._bins.add(int(r.end.timestamp() // 300))
+        if "active_bin_ids" in raw:
+            ids = raw["active_bin_ids"]
+            if not isinstance(ids, list) or len(ids) != r.active_bins:
+                raise InputError("快照活跃时段与数量不符")
+            bins = {uint(n) for n in ids}
+            if len(bins) != len(ids) or any(
+                b * 300 >= r.end.timestamp() or (b + 1) * 300 <= r.start.timestamp() for b in bins
+            ):
+                raise InputError("快照活跃时段越界或重复")
+            days = {day for day, _ in r.rows}
+            if any(
+                datetime.fromtimestamp(b * 300, r.start.tzinfo).date() not in days for b in bins
+            ):
+                raise InputError("快照活跃时段缺少对应日期的用量")
+            r._bins, r._earlier_bins = bins, 0
+            if r.tail != raw.get("tail", False):
+                raise InputError("快照活跃时段与尾段不符")
+        r.time_unknown = raw.get("time_unknown", False)
+        if type(r.time_unknown) is not bool or (r.time_unknown and (r._bins or r._earlier_bins)):
+            raise InputError("快照活跃时段标记不一致")
+        if "parts" in raw:
+            parts = raw["parts"]
+            if not (
+                isinstance(parts, list)
+                and len(parts) >= 2
+                and all(isinstance(k, str) and re.fullmatch(r"[0-9a-f]{64}", k) for k in parts)
+                and len(set(parts)) == len(parts)
+                and isinstance(raw.get("earliest_until"), str)
+                and raw["earliest_until"]
+            ):
+                raise InputError("多机快照来源标记不合法或重复")
+            r.parts = tuple(sorted(parts))
+            r.earliest_end = period(r.year, r.tz_name, raw["earliest_until"])[-1]
+            if r.earliest_end > r.end:
+                raise InputError("快照截止时间不一致")
         r.traces = {r.key(x) for x in raw.get("activity_only", [])}
         r.evaluations = tuple(raw.get("evaluations", [0, 0]))
         return r.finish()

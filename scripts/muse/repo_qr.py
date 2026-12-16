@@ -40,9 +40,9 @@ MODULES = (
 )
 
 
-def stamp(im: Image.Image, scale: int, x: int, y: int, ink: str) -> None:
+def stamp(im: Image.Image, scale: int, x: int, y: int, ink: str, *, module: int = 5) -> None:
     """Draw last, on an integer grid, so export resizing never blurs the modules."""
-    pitch = 5 * scale
+    pitch = module * scale
     size = (len(MODULES) + 8) * pitch
     left, top = x * scale - size // 2, y * scale - size // 2
     draw = ImageDraw.Draw(im)

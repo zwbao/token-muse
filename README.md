@@ -1,40 +1,64 @@
-# Token Muse · 年度图鉴
+![Token Muse · 豆包、Claude、GPT、Gemini 和 DeepSeek 的年度合照](references/banner.png)
 
-[English](README.en.md) · [全部角色](references/characters.png) · [称号与计价](references/guide.md) · [统计口径](references/method.md) · [MIT](LICENSE)
+<p align="center"><a href="README.en.md">English</a> · <a href="references/characters.png">角色图鉴</a> · <a href="references/guide.md">称号与计价</a> · <a href="https://github.com/zwbao/token-muse/releases/latest">离线包</a></p>
 
-这一年，哪个模型戴上了你的皇冠？Token Muse 把 Claude Code、Codex、Gemini CLI 等工具的本地用量记录做成一张 Q 版年度图鉴。
+# 这一年，你的 Token 都被谁吃了？
 
-## 在 Codex 里生成（推荐）
+**Token Muse** 给用量前三的模型拍一张 Q 版年度合照。冠军站中间，戴皇冠。要是 Claude 包揽前三？那就三只 Claude。
 
-打开电脑上的 Codex，复制下面这句话发给它。
+把这句话发给电脑上的 **Codex**，一次拿到 **1 张年度总览 + 4 张小红书竖图**。
 
 ```text
 请帮我安装 https://github.com/zwbao/token-muse 这个 Skill，用本机记录生成我今年的 Token 图鉴。
 ```
 
-首次安装可能需要联网下载 Skill 和依赖。之后，统计、计价和出图都在本机完成，默认生成一张 3200 × 2000 的 PNG。
+支持 Codex、Claude Code、Gemini CLI 等 [19 种工具](references/method.md)。首次安装可能联网，之后统计、计价、出图都在本机完成。无需上传日志或填写 API Key。
 
-**从朋友的图鉴扫码过来的？** 把上面这句话发给电脑上的 Codex 就行。二维码只打开这个仓库，不包含任何人的用量数据。
+## 一张横图，看完这一年
 
-![用模拟数据生成的 Token Muse 示例](references/example.png)
+![模拟年报。GPT-5.4 居首，全年活跃 300 天，最长连用 39 天](references/example.png)
 
-*上图使用模拟数据。你的角色、称号和热力图会随实际用量变化。*
+拿内置的模拟用户 **@haru** 举例。GPT-5.4 以 **38%** 拿下第一，Claude 和 Gemini 分列两侧。全年有 **300 天** 留下了用量记录，最长连用 **39 天**，解锁「百亿指挥官」和「年度常驻嘉宾」。
 
-### 装好后，直接说你想怎么画
+## 四张竖图，按顺序就能发
 
-> 用 `$token-muse` 生成今年的年度图鉴，署名 sky，只统计 Claude Code 和 Codex。
->
-> 用 `$token-muse` 按模型家族排前三，再帮我写一段分享配文。
->
-> 用 `$token-muse` 画一张不带二维码的图，另外给我一份按型号列出的费用明细。
+横图是 **3200 × 2000**，竖图是 **1440 × 1920（3:4）**。两套图来自同一次统计。点图可放大，以下同样使用模拟数据。
 
-## 图鉴里有什么
+<p align="center">
+  <a href="references/cards/cover.png"><img src="references/cards/cover.png" alt="01 年度图鉴，Token 总量、双称号与 Q 版领奖台" width="48%"></a>
+  <a href="references/cards/lineup.png"><img src="references/cards/lineup.png" alt="02 主力阵容，模型和工具各占多少" width="48%"></a>
+  <br>
+  <a href="references/cards/calendar.png"><img src="references/cards/calendar.png" alt="03 活跃日历，上下半年热力图、月度走势和单日峰值" width="48%"></a>
+  <a href="references/cards/cost.png"><img src="references/cards/cost.png" alt="04 API 费用估算，计价覆盖率、缓存和输入输出构成" width="48%"></a>
+</p>
 
-- **谁戴皇冠？** 用量第一名站中间，第二和第三分列左右。默认按型号排名，也可以合并家族。[64 个家族都有自己的 Q 版角色](references/characters.png)，同一家族的不同型号可以一起登榜。
-- **你是哪种玩家？** [18 档用量称号和 15 种使用风格](references/guide.md)分别计算。从「萌新报到」到「万亿俱乐部」甚至「百京造物主」，同一级也能分出「单推人」和「端水大师」。
-- **这一年怎么用的？** 热力图、月度趋势、单日峰值、连用纪录和缓存复用一图看全。图上的 API 美元估算还会注明能计价的用量占比。[查看价格来源和缺价规则](references/guide.md#价格覆盖)。
-- **让朋友也做一张。** 右下角默认有「扫码做同款」。想隐藏二维码，可以直接告诉 Codex。
-- **支持 19 种本地来源。** 包括 OpenCode、DeepSeek Harness、Grok、Kimi Code 和 OpenClaw 等。可读取的记录取决于客户端版本与本机日志保留情况。
+横图和最后一张竖图带有「扫码做同款」。所有人的二维码都只指向这个 README，里面没有个人数据。想隐藏它，直接告诉 Codex。
+
+## 你会是「单推人」还是「端水大师」？
+
+- **看谁上榜。** [64 个模型家族，91 种角色表情](references/characters.png)。默认按具体型号排，同一家族可以占多席。只用过一个模型，就给它拍单人照。
+- **看你怎么用。** [18 档用量称号 × 15 种使用风格](references/guide.md)。第一次用也有「萌新报到」。到了「万亿俱乐部」，照样可能是「双休守护者」。
+- **找出最忙的一天。** 橙色星标点出单日峰值，日历分清了有用量、仅有活动和没有记录的日子。想想那天，你在赶什么项目？
+- **算算按 API 价要多少钱。** 分开算普通输入、缓存读取、缓存写入和输出。图上同时写出[计价覆盖率](references/guide.md#价格覆盖)，缺价的用量保留，金额留空。实付看服务商账单。
+
+## 装好后，还能这样说
+
+> 用 `$token-muse` 只统计 Codex 和 Claude Code，署名 sky，顺便写一段分享配文。
+
+> 用 `$token-muse` 把同一家族的型号合并排名，去掉二维码，再给我逐型号的费用明细。
+
+> 用 `$token-muse` 把另一台电脑的这份快照和本机记录合并，生成今年的图鉴。
+
+<details>
+<summary><b>两台电脑怎么合？</b> 只需在自己的设备间传一个统计文件</summary>
+
+在电脑 A 告诉 Codex「用 `$token-muse` 导出今年的私人统计快照，保存为 `snapshot-A.json`」。把快照私下传到电脑 B，再在 B 上用上面第三句话，附上快照的本地路径即可。已有旧版合并包也可以直接用。
+
+- 适用于两台电脑分别留下的独立日志。两边都同步了同一批会话时，请只用一份。快照没有会话 ID，无法识别局部同步的对话。
+- 两份记录用同一年的同一日历。工具和模型的用量相加，活跃天数、五分钟时段取并集，重新计算排名、连续天数和费用。旧快照只有时长总数时，合并图省略时长。
+- 快照可能包含每五分钟的活跃时段。请将它保存在本机，公开分享前只挑看过的 PNG。更多信息见[多机合并](references/method.md#多机合并)。
+
+</details>
 
 ## 其他用法
 
@@ -57,14 +81,14 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 ```
 
-先用模拟数据生成一张预览，再按需读取本机日志。第二条命令中的 `sky` 是海报署名，省略 `--handle sky` 可匿名出图。
+第一条命令用模拟数据生成五张预览，第二条读取本机日志。省略 `--handle sky` 可匿名出图。
 
 ```sh
 sh scripts/run --demo --handle haru --out out/demo.png
 sh scripts/run --handle sky --out out/my-year.png
 ```
 
-默认从本地当年 1 月 1 日统计到运行时刻。若没有找到可核对的用量，程序会给出提示并退出。用 `sh scripts/run --list-sources` 查看支持的工具，用 `sh scripts/run --help` 查看完整参数。
+`--out out/my-year.png` 会写入横图，并在 `out/my-year-小红书/` 下按 01 到 04 保存封面、阵容、日历和费用页。默认从本地当年 1 月 1 日统计到运行时刻。若没有找到可核对的用量，程序会给出提示并退出。用 `sh scripts/run --list-sources` 查看支持的工具，用 `sh scripts/run --help` 查看完整参数。
 
 ### Windows 与离线安装
 
@@ -115,6 +139,13 @@ sh scripts/run --input out/usage.json --squad family --handle sky -o out/family.
 sh scripts/run --baseline out/usage.json --sources claude,codex --handle sky \
   -o out/latest.png --export out/latest.json
 
+# 本机用量和另一台电脑的快照合并。本机默认统计至快照的截止时刻
+sh scripts/run --merge snapshot-A.json -o out/together.png
+
+# 已有两台电脑的快照时，仅读取给定的两份文件，不扫描本机
+sh scripts/run --input snapshot-B.json --merge token-muse-merge-kit.zip \
+  -o out/joint.png --export out/joint.json
+
 # 在保留了历史缓存的机器上，额外比对 Claude 的 TokScale 与 CC Switch 记录
 sh scripts/run --archives --out out/history.png
 
@@ -126,15 +157,18 @@ sh scripts/run --home "/path/to/exported-home" --year 2025 --tz +08:00 -o out/ar
 | --- | --- |
 | `--squad model` | 默认按具体型号排前三，重复家族可使用不同表情 |
 | `--squad family` | 先合并为 Claude、GPT 等家族。下方型号排行保留原粒度 |
-| `--no-qr` | 不显示二维码，把底部空间还给图表 |
+| `--no-qr` | 去掉二维码，横图加宽图表，末页展示活跃日均估价 |
 | `--gallery` | 单独导出角色图鉴，无需使用记录 |
 | `--coverage` | 检查价表并列出尚无参考价格的型号，不读取使用记录 |
 | `--audit` | 输出逐型号计数、单价、金额、计价状态、出处及缺价原因 CSV |
 | `--caption` | 按称号和排名生成中文配文 TXT，不写署名和金额，也不自动发布 |
-| `--scale 1/2/3` | 1600 × 1000、3200 × 2000、4800 × 3000 |
+| `--scale 1/2/3` | 横版 1600 × 1000 和竖版 720 × 960 同时缩放。默认 2 倍 |
 | `--until` | 指定不含端点的 ISO 时间。统计完整 2025 年可直接使用 `--year 2025` |
 | `--list-sources` | 列出全部可选来源及缩写 |
-| `--input` | 仅读取 JSON 快照或 CSV。两者都不会顺便扫描主目录 |
+| `--input` | 仅读取指定 JSON 快照、合并包 ZIP 或 CSV |
+| `--merge` | 追加一台独立设备的 JSON 或 ZIP，可重复指定。与 `--input` 搭配时只接受快照或合并包 |
+| `--export` | 另存私人 JSON，含按日汇总、型号用量及可用的五分钟活跃时段 |
+| `--baseline` | 以同年快照为起点，仅追加本机在截止时刻之后的记录 |
 | `--rates` | 指向完整本地价表副本，四列依次为输入、缓存读取、写入、输出 |
 | `--stats` | 在终端另行输出统计 JSON。默认只打印完成状态和不含日志内容的提示 |
 | `--force` | 覆盖已存在的普通输出文件。默认拒绝重名 |
@@ -158,7 +192,7 @@ sh scripts/run --input sample.csv --year 2025 --tz +08:00 --out sample.png
 - 统计和绘图只读取本地文件。字体、角色、二维码和价表全部随包提供。程序不发起远端请求，不发送遥测，无需 API 密钥。只有主动扫码或打开链接才会访问 GitHub。
 - 想让整条工作流保持离线，直接在本地终端运行。云端助手仍可能接收你主动放入聊天的内容、工具输出或图片。
 - 原始会话可能包含正文。解析时仅提取统计所需的字段，输出不包含提示词、工作区路径和会话标识。CSV 导入的 client 与命令行署名由你提供，可能出现在图上。
-- 年报、明细和快照都可能反映个人习惯，建议放在源码目录之外。实付金额请查看服务商账单。图中的价格是统一费率下的可比估算，有缺价时仅统计可覆盖的部分。
+- 年报、明细和快照都可能反映个人习惯，建议放在源码目录之外。`--export` 快照可包含五分钟时段编号和已合并来源的统计指纹，分享前请核对内容。
 - 来源范围、去重、称号、价格来源和已知限制见 [统计口径](references/method.md)。插画和字体说明见 [素材说明](references/assets.md)。
 
 ## 参与改进
