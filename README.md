@@ -1,21 +1,42 @@
 # Token Muse · 年度图鉴
 
-[English](README.en.md) · [下载 Skill](https://github.com/zwbao/token-muse/releases/latest) · [统计口径](references/method.md) · [MIT](LICENSE)
+[English](README.en.md) · [统计口径](references/method.md) · [MIT](LICENSE)
 
-**这一年，你的哪个模型戴上了皇冠？**
+这一年，哪个模型戴上了你的皇冠？Token Muse 把 Claude Code、Codex、Gemini CLI 等工具的本地用量记录做成一张 Q 版年度图鉴。
 
-Token Muse 在本机读取 Claude Code、Codex、Gemini CLI 等工具的用量记录，把你的年度前三名画成一张 Q 版图鉴。可以当 Skill 调用，也可以直接在终端生成 PNG。运行时无需联网、API 密钥或网页账号。
+## 在 Codex 里生成（推荐）
+
+打开电脑上的 Codex，复制下面这句话发给它。
+
+```text
+请帮我安装 https://github.com/zwbao/token-muse 这个 Skill，用本机记录生成我今年的 Token 图鉴。
+```
+
+首次安装可能需要联网下载 Skill 和依赖。之后，统计、计价和出图都在本机完成。默认生成一张 3200 × 2000 的 PNG。
 
 ![用模拟数据生成的 Token Muse 示例](references/example.png)
 
-*上图完全由内置模拟数据生成。海报默认使用中文。*
+*上图使用模拟数据。你的角色、称号和热力图会随实际用量变化。*
+
+### 装好后，直接说你想怎么画
+
+> 用 `$token-muse` 生成今年的年度图鉴，署名 sky，只统计 Claude Code 和 Codex。
+>
+> 用 `$token-muse` 按模型家族排前三，再帮我写一段分享配文。
+
+## 图鉴里有什么
 
 - **谁站中间由用量决定。** 默认按具体型号排前三，也可合并家族。12 个家族有 20 张专属表情，另有 4 个机器人替补。
 - **16 种年度称号。** 连用天数、周末偏好、模型集中度等决定你拿到「百日全勤生」「周末特攻队」还是「单推人」。配文可选，生成后由你决定是否分享。
-- **看得见的使用节奏。** 热力图、月度趋势、最高用量日、连续使用、缓存复用和 API 标价估算。缺少单价的用量单独标明覆盖率。
+- **看得见的使用节奏。** 热力图、月度趋势、最高用量日、连续使用、缓存复用和 API 标价估算。图中标明有单价的用量占比。
 - **支持 19 种本地来源。** 包括 OpenCode、DeepSeek Harness、Grok、Kimi Code 和 OpenClaw 等。可读取的记录取决于客户端版本与本机日志保留情况。
 
-## 快速开始
+## 其他用法
+
+<details>
+<summary>手动安装、离线环境和 Windows</summary>
+
+### 手动运行
 
 下载 [最新版本](https://github.com/zwbao/token-muse/releases/latest) 中的 `token-muse-skill.zip` 并解压，或用 Git 克隆本仓库。
 
@@ -24,7 +45,7 @@ git clone https://github.com/zwbao/token-muse.git
 cd token-muse
 ```
 
-需要 Python 3.10+ 与 Pillow 10+。Python 3.14 起可直接读取 Zstandard 文件，较早版本还需要 zstandard。orjson 为可选的解析加速库。如果本机已有依赖，可以跳过安装。
+进入包含 `SKILL.md` 的目录。需要 Python 3.10+ 与 Pillow 10+。Python 3.14 起可直接读取 Zstandard 文件，较早版本还需要 zstandard。orjson 为可选的解析加速库。如果本机已有依赖，可以跳过安装。
 
 ```sh
 python3 -m venv .venv
@@ -34,14 +55,13 @@ python3 -m venv .venv
 先用模拟数据生成一张预览，再按需读取本机日志。第二条命令中的 `sky` 是海报署名，省略 `--handle sky` 可匿名出图。
 
 ```sh
-./scripts/run --demo --handle haru --out out/demo.png
-./scripts/run --handle sky --out out/my-year.png
+sh scripts/run --demo --handle haru --out out/demo.png
+sh scripts/run --handle sky --out out/my-year.png
 ```
 
-默认从本地当年 1 月 1 日统计到运行时刻，导出 3200 × 2000 的 PNG。若没有找到可核对的用量，程序会给出提示并退出。用 `./scripts/run --list-sources` 查看支持的工具，用 `./scripts/run --help` 查看完整参数。
+默认从本地当年 1 月 1 日统计到运行时刻。若没有找到可核对的用量，程序会给出提示并退出。用 `sh scripts/run --list-sources` 查看支持的工具，用 `sh scripts/run --help` 查看完整参数。
 
-<details>
-<summary>Windows、离线安装和 Python 环境</summary>
+### Windows 与离线安装
 
 Windows 可在仓库根目录用 PowerShell 运行以下命令。若系统缺少 IANA 时区库，可传 `--tz +08:00` 或安装 tzdata。部分客户端的自动发现路径因系统而异，详见[来源清单](references/method.md)。
 
@@ -57,39 +77,40 @@ macOS 与 Linux 的启动器会查找本机已有的 Python 环境。也可用�
 .venv/bin/python -m pip install --no-index --find-links ./wheels -r requirements.txt
 ```
 
-</details>
+### 手动安装到技能目录
 
-## 装成 Skill
-
-将发布包里的 `token-muse` 目录放到 `~/.codex/skills/` 或其他兼容客户端的技能目录。也可以直接在目标目录克隆。请在最终安装位置准备依赖，虚拟环境请勿跨目录搬运。
+本仓库根目录就是 Skill。使用 Codex 自带的 skill-installer 时，仓库参数为 `--repo zwbao/token-muse --path . --name token-muse`。你也可以将解压所得的 `token-muse` 目录放入客户端的技能目录，或直接在目标目录克隆。
 
 ```sh
 git clone https://github.com/zwbao/token-muse.git ~/.codex/skills/token-muse
 ```
 
-重新加载技能后即可输入以下请求。
+请在最终安装位置准备依赖，虚拟环境请勿跨目录搬运。若新技能没有出现在列表中，可尝试重新启动 Codex。参见 [Codex 官方安装说明](https://developers.openai.com/codex/skills/#install-curated-skills-for-local-use)。
 
-> 请用 $token-muse 把今年的用量做成一张图。署名 sky，只统计 Claude Code 和 Codex，保留一份可以重画的本地快照。
+</details>
 
-## 最常用的命令
+<details>
+<summary>终端命令、参数和 CSV 导入</summary>
+
+### 常用命令
 
 ```sh
 # 只扫描两个工具，附带可重绘的统计快照和逐型号美元折算表
-./scripts/run --year 2026 --tz Asia/Taipei --sources claude,codex \
+sh scripts/run --year 2026 --tz Asia/Taipei --sources claude,codex \
   --handle sky -o out/year.png --export out/usage.json --audit out/cost.csv
 
 # 只用快照重排。同家族先合并再争夺三个角色席位，同时生成配文
-./scripts/run --input out/usage.json --squad family --handle sky -o out/family.png --caption out/share.txt
+sh scripts/run --input out/usage.json --squad family --handle sky -o out/family.png --caption out/share.txt
 
 # 同年增量更新，沿用原时区。基线文件保持不变
-./scripts/run --baseline out/usage.json --sources claude,codex --handle sky \
+sh scripts/run --baseline out/usage.json --sources claude,codex --handle sky \
   -o out/latest.png --export out/latest.json
 
 # 在保留了历史缓存的机器上，额外比对 Claude 的 TokScale 与 CC Switch 记录
-./scripts/run --archives --out out/history.png
+sh scripts/run --archives --out out/history.png
 
 # 指定一个包含 .claude、.codex 等子目录的独立日志根目录
-./scripts/run --home "/path/to/exported-home" --year 2025 --tz +08:00 -o out/archive.png
+sh scripts/run --home "/path/to/exported-home" --year 2025 --tz +08:00 -o out/archive.png
 ```
 
 | 参数 | 用途 |
@@ -114,8 +135,10 @@ date,client,model,input,cache_read,cache_write,output
 ```
 
 ```sh
-./scripts/run --input sample.csv --year 2025 --tz +08:00 --out sample.png
+sh scripts/run --input sample.csv --year 2025 --tz +08:00 --out sample.png
 ```
+
+</details>
 
 ## 隐私与口径
 
@@ -127,13 +150,18 @@ date,client,model,input,cache_read,cache_write,output
 
 ## 参与改进
 
-欢迎提交新的日志适配器、价格修正或角色设计。反馈问题请只用模拟数据和脱敏后的格式说明。请勿粘贴原始会话、个人快照和含账号信息的截图。提交前可运行本地测试。
+欢迎提交新的日志适配器、价格修正或角色设计。反馈问题请只用模拟数据和脱敏后的格式说明。请勿粘贴原始会话、个人快照和含账号信息的截图。
+
+<details>
+<summary>运行本地测试</summary>
 
 ```sh
 .venv/bin/python -B -m unittest discover -s tests -v
 ```
 
 测试只使用临时构造的数据，无需线上账号。
+
+</details>
 
 ## 许可与致谢
 

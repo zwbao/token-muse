@@ -5,11 +5,17 @@ description: 统计本地 AI Agent 或编程助手的年度 Token 用量，按�
 
 # Token Muse
 
-在本机运行随包脚本生成 PNG。只用打包的素材、字体和价格。直接调用下方命令，不调用网页、图片生成服务、外部统计 CLI 或联网安装器。
+在本机运行随包脚本生成 PNG。统计、计价和出图只用本机日志与随包素材、字体、价格，不调用网页、图片生成服务、外部统计 CLI 或联网安装器。
+
+## 首次安装并出图
+
+- 用户同时要求安装和生成图片时，完成安装后直接使用安装目录中的脚本生成图片。无需等待下一轮识别技能，也无需让用户自己敲命令。已经安装时复用现有目录。
+- 本仓库根目录包含 `SKILL.md`。使用 Codex 的 skill-installer 时，参数为 `--repo zwbao/token-muse --path . --name token-muse`。下文的 `<skill>` 指安装后本文件所在的绝对目录。
+- 先查找本机已有的兼容 Python。仅在用户要求安装且缺少依赖时，在安装目录单独创建 `.venv`，用其中的 Python 按 `requirements.txt` 安装依赖。用户要求离线安装时，只使用本机现有包或离线安装包。准备环境后再读取日志。
 
 ## 选择数据
 
-- 从当前任务目录输出文件，先选一个未占用的 PNG 路径。下文的 `<skill>` 指本文件所在的绝对目录。命令中的路径用引号包裹。
+- 在当前任务目录中选一个未占用的 PNG 路径。命令中的路径用引号包裹。
 - 明确要求示例、验证排版或不读取真实数据时，使用 `--demo`。用户给出 JSON 快照或 CSV 时，使用 `--input "<path>"`，不要另扫系统。JSON 快照自带年份和时区。
 - 要求更新旧快照时，使用 `--baseline "<path>"` 追加同年后续记录。检查工作目录内用户明确指定或可明确归属的旧快照，切勿把快照和同一时段的原始日志再相加。
 - 首次统计默认读取当前用户目录内已适配的日志。指定年份用 `--year 2026`，时区用 `--tz Asia/Taipei`，仅指定的工具用 `--sources claude,codex`。如给定独立根目录，使用 `--home "<root>"`。用 `--list-sources` 检查来源名称。用户要求恢复历史缓存时，可加 `--archives` 比对 TokScale 和 CC Switch。
@@ -20,11 +26,11 @@ description: 统计本地 AI Agent 或编程助手的年度 Token 用量，按�
 ## 生成
 
 ```sh
-"<skill>/scripts/run" --out "<output.png>"
-"<skill>/scripts/run" --input "<snapshot.json>" --handle "<name>" --out "<output.png>"
+sh "<skill>/scripts/run" --out "<output.png>"
+sh "<skill>/scripts/run" --input "<snapshot.json>" --handle "<name>" --out "<output.png>"
 ```
 
-macOS 和 Linux 使用 `scripts/run`。Windows 使用 `python -B "<skill>/scripts/token_muse.py"` 加同样的参数。脚本需要本地 Python 3.10+ 和 Pillow。旧版 Python 读取 Zstandard 压缩记录需要 zstandard。环境不足时先试本机已有的兼容解释器。详细参数和离线安装见 [README](README.md)。
+macOS 和 Linux 使用 `sh` 启动，兼容解压后没有可执行权限的脚本。Windows 使用安装环境中的 Python 执行 `python -B "<skill>/scripts/token_muse.py"`，参数相同。脚本需要本地 Python 3.10+ 和 Pillow 10+。Python 3.14 之前读取 Zstandard 压缩记录需要 zstandard。详细参数和离线安装见 [README](README.md)。
 
 ## 核验与交付
 

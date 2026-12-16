@@ -1,53 +1,73 @@
 # Token Muse
 
-[简体中文](README.md) · [Download](https://github.com/zwbao/token-muse/releases/latest) · [MIT](LICENSE)
+[简体中文](README.md) · [Methodology in Chinese](references/method.md) · [MIT](LICENSE)
 
-**Which model wore the crown this year?** Turn local AI agent usage logs into a single illustrated annual recap. Token Muse works as a standalone command or an agent skill. The poster, titles and captions are in Simplified Chinese.
+**Which model wore the crown this year?** Token Muse turns local usage logs from Claude Code, Codex, Gemini CLI and other agents into an illustrated annual recap in Simplified Chinese.
+
+## Use Codex (recommended)
+
+Open Codex on your computer and send this message.
+
+```text
+Install the skill at https://github.com/zwbao/token-muse and make my annual token poster.
+```
+
+The initial installation may need internet access to download the skill and its dependencies. Usage analysis, cost estimates and rendering run locally. The default output is a 3200 × 2000 PNG.
 
 ![Token Muse poster made with the built-in synthetic sample](references/example.png)
 
-The top three models determine the characters. The calendar shows daily volume, with separate marks for activity without token counts and for days with no records. The poster also includes streaks, monthly totals, cache reuse and an API list-price estimate.
+*This example uses synthetic data. Your own top models, usage patterns and milestones determine the characters, calendar and title.*
 
-## Try it locally
+### Once installed, ask for variations
 
-Use Python 3.10 or newer. On macOS or Linux, download and unpack `token-muse-skill.zip` from [Releases](https://github.com/zwbao/token-muse/releases/latest), or clone the repository. From the project root, run the following commands.
+> Use `$token-muse` to make this year's poster with the handle sky. Only count Claude Code and Codex.
+>
+> Use `$token-muse` to rank the top three model families and write a caption for sharing the poster.
+
+## Other ways to run Token Muse
+
+<details>
+<summary>Manual installation, offline setup and Windows</summary>
+
+Use Python 3.10 or newer. Download and unpack `token-muse-skill.zip` from [Releases](https://github.com/zwbao/token-muse/releases/latest), or clone the repository. From the project root on macOS or Linux, run the following commands.
 
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
-./scripts/run --demo --handle haru -o out/demo.png
+sh scripts/run --demo --handle haru -o out/demo.png
 ```
 
 The demo uses a fixed synthetic data set and never scans your home directory. The first installation may require access to a Python package index. You can also prepare wheels in advance and install them using `--no-index --find-links ./wheels`. Runtime needs no network connection, website account or API key.
 
-On Windows, use `py -3 -m venv .venv`, install the same requirements with `.venv\Scripts\python.exe -m pip install -r requirements.txt`, then use `.venv\Scripts\python.exe -B scripts\token_muse.py` in place of `./scripts/run`.
+On Windows, use `py -3 -m venv .venv`, install the same requirements with `.venv\Scripts\python.exe -m pip install -r requirements.txt`, then use `.venv\Scripts\python.exe -B scripts\token_muse.py` in place of `sh scripts/run`.
 
-## Make your own poster
+The skill lives at the repository root. The arguments for Codex's skill installer are `--repo zwbao/token-muse --path . --name token-muse`. For a manual install, place the extracted `token-muse` directory in `~/.codex/skills/` or another compatible skills directory, then install the dependencies there. If the skill does not appear, restart Codex. See the [Codex skills guide](https://developers.openai.com/codex/skills/#install-curated-skills-for-local-use).
+
+</details>
+
+<details>
+<summary>Command-line examples and options</summary>
 
 ```sh
 # List the local clients and their identifiers
-./scripts/run --list-sources
+sh scripts/run --list-sources
 
 # Current year, selected clients, optional reusable snapshot and price breakdown
-./scripts/run --sources claude,codex --handle sky \
+sh scripts/run --sources claude,codex --handle sky \
   --out out/recap.png --export out/usage.json --audit out/prices.csv
 
 # Render again from the snapshot, with one seat per model family
-./scripts/run --input out/usage.json --squad family \
+sh scripts/run --input out/usage.json --squad family \
   --out out/families.png --caption out/caption.txt
 
 # Add logs recorded after the previous cutoff in the same calendar year
-./scripts/run --baseline out/usage.json --sources claude,codex \
+sh scripts/run --baseline out/usage.json --sources claude,codex \
   --out out/updated.png --export out/updated.json
 ```
 
-Omit `--sources` to scan all supported clients. Omit `--handle` to keep the poster anonymous. Use `--year` and `--tz` for an explicit calendar year and time zone. The default output is a 3200 × 2000 PNG. Existing files are protected unless you specify `--force`.
+Omit `--sources` to scan all supported clients. Omit `--handle` to keep the poster anonymous. Use `--year` and `--tz` for an explicit calendar year and time zone. Existing files are protected unless you specify `--force`.
 
-## Install as a skill
-
-Place the extracted `token-muse` folder in `~/.codex/skills/` or another compatible skills directory. Install the dependencies at the final location. Reload your skills, then try the following request.
-
-> Use $token-muse to make my annual token recap from local Codex and Claude Code logs. Keep my name off the poster.
+</details>
 
 ## Privacy and accuracy
 
@@ -58,6 +78,11 @@ Place the extracted `token-muse` folder in `~/.codex/skills/` or another compati
 
 ## Development and credits
 
+<details>
+<summary>Run the local tests</summary>
+
 Run `.venv/bin/python -B -m unittest discover -s tests -v` to test with isolated fixtures.
+
+</details>
 
 Inspired by the activity wall in [token-wrapped](https://github.com/sleep9ull/token-wrapped). The project is distributed under the [MIT License](LICENSE). [Barlow](assets/fonts/barlow-OFL.txt) and [Noto Sans SC](assets/fonts/notosanssc-OFL.txt) retain their respective SIL Open Font Licenses.
