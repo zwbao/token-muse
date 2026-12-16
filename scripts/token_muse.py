@@ -1,0 +1,268 @@
+#!/usr/bin/env python3
+"""Build a single, local-only annual token postcard."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import io
+import json
+import os
+import sys
+import tempfile
+from contextlib import contextmanager
+from pathlib import Path
+
+from muse.errors import InputError
+from muse.honors import title
+from muse.pricing import book, quote
+from muse.report import SOURCE_NAMES, Report, demo
+
+sys.dont_write_bytecode = True
+
+
+def arguments():
+    p = argparse.ArgumentParser(description="Token Muse | 在本地统计 Agent 用量并导出年度 PNG")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--demo", action="store_true", help="仅使用内置模拟数据")
+    mode.add_argument("--input", type=Path, help="仅读取本地快照 JSON 或日汇总 CSV")
+    mode.add_argument("--baseline", type=Path, help="保留已有快照，仅追加截止时刻之后的日志")
+    p.add_argument("--year", type=int, help="本地日历年，默认今年")
+    p.add_argument("--tz", help="时区，如 Asia/Taipei 或 +08:00，默认本机")
+    p.add_argument("--until", help="截止时刻，ISO 8601，右端点不含")
+    p.add_argument("--handle", help="公开署名，默认不读取系统用户名")
+    p.add_argument(
+        "--squad", choices=["model", "family"], default="model", help="角色按模型版本或家族前三组合"
+    )
+    p.add_argument("--sources", help="限定扫描来源，用英文逗号分隔")
+    p.add_argument("--list-sources", action="store_true", help="列出适配器后退出")
+    p.add_argument("--home", type=Path, help="指定本地日志根目录，默认为当前用户目录")
+    p.add_argument("--rates", type=Path, help="完整的本地美元价表 JSON")
+    p.add_argument("--out", "-o", type=Path, help="输出 PNG，默认当前目录")
+    p.add_argument(
+        "--scale", type=int, choices=(1, 2, 3), default=2, help="1600×1000 的整数倍率，默认 2"
+    )
+    p.add_argument("--export", type=Path, help="可选，另存仅含统计结果的私人 JSON 快照")
+    p.add_argument("--audit", type=Path, help="可选，另存按型号分列计数与费用的 CSV")
+    p.add_argument("--caption", type=Path, help="可选，另存不含署名和金额的中文配文 TXT")
+    p.add_argument("--stats", action="store_true", help="在本地终端额外打印统计 JSON")
+    p.add_argument("--force", action="store_true", help="替换同名输出文件")
+    p.add_argument(
+        "--archives",
+        action="store_true",
+        help="可选核对本地 TokScale 与 CC Switch 中的 Claude Code 历史用量",
+    )
+    return p.parse_args()
+
+
+def obtain(a):
+    if a.demo or a.input:
+        if a.archives or a.home or a.sources is not None:
+            raise InputError("示例和导入模式不能同时扫描日志")
+        csv_file = a.input and a.input.suffix.lower() == ".csv"
+        if not csv_file and (a.year is not None or a.tz or a.until):
+            raise InputError("示例和 JSON 快照使用自带的日期、年份和时区")
+        if a.demo:
+            return demo(), None
+        if csv_file:
+            return Report(a.year, a.tz, a.until).read_csv(a.input), None
+        return Report.load(a.input), None
+    from muse.collect import collect
+
+    base = Report.load(a.baseline) if a.baseline else None
+    year = a.year if a.year is not None else (base.year if base else None)
+    tz = a.tz or (base.tz_name if base else None)
+    report = Report(year, tz, a.until)
+    sources = {x.strip() for x in a.sources.split(",")} if a.sources is not None else None
+    reader = collect(report, a.home or Path.home(), sources, base, a.archives)
+    if reader.warnings:
+        if any(k.endswith("/zstd_missing") for k in reader.warnings):
+            print(
+                "当前 Python 缺少 Zstandard，部分压缩日志未读取。可使用 Python 3.14+ 或 zstandard。",
+                file=sys.stderr,
+            )
+        print(
+            "扫描提示（只含类别和次数） " + json.dumps(reader.warnings, sort_keys=True),
+            file=sys.stderr,
+        )
+    return report.finish(), reader
+
+
+def audit(r, estimate, rates):
+    buf = io.StringIO(newline="")
+    w = csv.writer(buf)
+    w.writerow(
+        [
+            "模型标识",
+            "普通输入",
+            "缓存读取",
+            "缓存写入",
+            "输出",
+            "合计",
+            "输入单价",
+            "读取单价",
+            "写入单价",
+            "输出单价",
+            "API 折算 USD",
+            "缓存节省 USD",
+            "价表日期",
+        ]
+    )
+    prices = book(rates)["rates"]
+    for key, total, amount, saved in sorted(estimate.breakdown, key=lambda row: -row[1]):
+        w.writerow(
+            [
+                key,
+                *r.versions[key],
+                total,
+                *prices.get(key, ("",) * 4),
+                f"{amount:.9f}" if amount is not None else "",
+                f"{saved:.9f}" if saved is not None else "",
+                estimate.prices_as_of,
+            ]
+        )
+    return buf.getvalue().encode("utf-8-sig")
+
+
+def output_check(a, targets):
+    paths = set()
+    sources = {p.resolve() for p in (a.input, a.baseline, a.rates) if p}
+    for file, ext in targets:
+        if not file:
+            continue
+        path = file.resolve()
+        if path.suffix.lower() != ext:
+            raise InputError(f"输出扩展名应为 {ext}")
+        if (
+            path in sources
+            or path in paths
+            or file.is_symlink()
+            or file.exists()
+            and not file.is_file()
+        ):
+            raise InputError("输出须为独立普通文件，不能与输入相同或指向链接")
+        if not a.force and file.exists():
+            raise InputError("同名文件已存在。请换用新文件名或显式使用 --force")
+        paths.add(path)
+
+
+@contextmanager
+def output(p, replace):
+    p.parent.mkdir(exist_ok=True, parents=True)
+    with tempfile.NamedTemporaryFile(dir=p.parent, prefix=".token-muse-", delete=False) as f:
+        tmp = Path(f.name)
+    try:
+        yield tmp
+        if replace:
+            os.replace(tmp, p)
+        else:
+            try:
+                os.link(tmp, p)
+            except FileExistsError:
+                raise InputError("生成期间同名文件已存在，未覆盖") from None
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def main():
+    a = arguments()
+    if a.list_sources:
+        print("\n".join(f"{k:<14} {v}" for k, v in SOURCE_NAMES.items()))
+        return
+    from muse.poster import caption, cast, render, validate_handle
+
+    validate_handle(a.handle)
+    book(a.rates)
+    sidecars = [(a.export, ".json"), (a.audit, ".csv"), (a.caption, ".txt")]
+    output_check(a, [(a.out, ".png"), *sidecars])
+    r, reader = obtain(a)
+    target = a.out or Path(f"Token-Muse-{'demo' if r.sample else r.year}.png")
+    output_check(a, [(target, ".png"), *sidecars])
+    estimate = quote(r.versions, a.rates)
+    img = render(r, a.handle, a.scale, a.squad, a.rates)
+    with output(target, a.force) as temp:
+        img.save(temp, format="PNG", compress_level=7)
+    if a.export:
+        with output(a.export, a.force) as temp:
+            temp.write_text(
+                json.dumps(r.snapshot(), ensure_ascii=False, separators=(",", ":")) + "\n",
+                encoding="utf-8",
+            )
+    if a.audit:
+        with output(a.audit, a.force) as temp:
+            temp.write_bytes(audit(r, estimate, a.rates))
+    if a.caption:
+        with output(a.caption, a.force) as temp:
+            temp.write_text(caption(r, a.squad), encoding="utf-8")
+    if a.stats:
+        stats = {
+            "year": r.year,
+            "timezone": r.tz_name,
+            "until_exclusive": r.end.isoformat(),
+            "total": r.total,
+            "input_excluding_read": r.totals[0],
+            "cache_read": r.totals[1],
+            "output": r.totals[2],
+            "clients": len(r.clients),
+            "models": len(r.version_totals),
+            "counted_days": r.active,
+            "activity_only": len(r.traces),
+            "unobserved": r.gaps,
+            "active_5min_bins": r.active_bins,
+            "records": r.records,
+            "streak": r.streak,
+            "peak_day": str(r.peak),
+            "peak_tokens": r.daily[r.peak],
+            "estimated_usd": round(float(estimate.value), 9) if estimate.covered else None,
+            "priced_tokens": estimate.covered,
+            "unpriced_tokens": r.total - estimate.covered,
+            "estimated_cache_savings_usd": round(float(estimate.saved), 9)
+            if estimate.covered
+            else None,
+            "title": title(r)[0],
+            "squad": [row[0] for row in cast(r, a.squad)],
+            "sample": r.sample,
+        }
+        if reader:
+            stats["kept"] = reader.kept
+            stats["issues"] = reader.warnings
+        print(json.dumps(stats, ensure_ascii=False))
+    else:
+        print(f"已在本机生成 PNG（{img.width} × {img.height}）。")
+
+
+def entry():
+    try:
+        main()
+    except ModuleNotFoundError as e:
+        print(
+            "缺少 Pillow。请使用装有 Pillow 的 Python 3.10+。"
+            if e.name == "PIL"
+            else "本地运行环境缺少依赖。请检查 Python 安装。",
+            file=sys.stderr,
+        )
+        return 2
+    except (
+        IOError,
+        RuntimeError,
+        UnicodeError,
+        csv.Error,
+        json.JSONDecodeError,
+        KeyError,
+        TypeError,
+        IndexError,
+        AttributeError,
+        ValueError,
+        ArithmeticError,
+    ) as e:
+        # Parser and system exceptions may contain paths or snippets of transcripts.
+        if isinstance(e, InputError):
+            print(str(e), file=sys.stderr)
+        else:
+            print("无法生成。请检查本地文件权限、输入格式与计数。未输出原始记录。", file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(entry())

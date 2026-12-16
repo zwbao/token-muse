@@ -1,0 +1,7 @@
+interface:
+  display_name: "Token Muse · 年度图鉴"
+  short_description: "离线统计多种 Agent 用量，生成含 Q 版排行和 API 估算的年度 Token 海报"
+  icon_small: "./assets/icon.svg"
+  icon_large: "./assets/icon.svg"
+  brand_color: "#285DE7"
+  default_prompt: "请用 $token-muse 在本机汇总今年的 Agent 用量，生成一张中文年度海报，保持日志和统计数据在本地。"

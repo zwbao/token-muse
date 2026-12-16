@@ -1,0 +1,21 @@
+#!/bin/sh
+# Resolve an already-installed Python. Never install or download dependencies.
+set -eu
+here=$(CDPATH= cd -P "$(dirname "$0")" && pwd)
+entry="$here/token_muse.py"
+if [ -n "${TOKEN_MUSE_PYTHON:-}" ]; then
+    exec "$TOKEN_MUSE_PYTHON" -B "$entry" "$@"
+fi
+basic=''
+for py in "$here/../.venv/bin/python" python3 python "$HOME/anaconda3/bin/python" "$HOME/miniconda3/bin/python" "$HOME/miniforge3/bin/python" ; do
+    command -v "$py" >/dev/null 2>&1 || continue
+    if "$py" -B -c 'import sys; assert sys.version_info >= (3,10); from PIL import Image, ImageDraw, ImageFont, Image as I; assert I.Resampling.LANCZOS' >/dev/null 2>&1; then
+        if "$py" -B -c 'import sys; __import__("compression.zstd" if sys.version_info >= (3,14) else "zstandard")' >/dev/null 2>&1; then
+            exec "$py" -B "$entry" "$@"
+        fi
+        if [ -z "$basic" ]; then basic=$py; fi
+    fi
+done
+if [ -n "$basic" ]; then exec "$basic" -B "$entry" "$@"; fi
+printf '%s\n' "需要本机已有 Python 3.10+ 和 Pillow。可通过 TOKEN_MUSE_PYTHON 指定解释器。" >&2
+exit 2
