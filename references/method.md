@@ -42,7 +42,7 @@ Codex 的缓存读取包含在输入内，推理包含在输出内。累计值�
 - **活跃时长** 按所有有精确事件时间的计量记录占用的五分钟区间并集估算。同一时段多个工具并行只计一次。日、小时或会话汇总无法定位五分钟区间时不补时长。计量记录有消息、轮次、汇总或评测等不同粒度。此数字不能推导人的工作时长或提问次数。
 - **热力图** 按周一到周日排列。蓝色由浅到深对应正用量日的第 15、35、55、75、90 百分位切分，橙星标出最高日。斜线表示仅有活动痕迹，灰色表示未见记录，空心格表示统计范围之后。记录缺失不能推出用户没有使用。月柱按该月合计线性缩放，非零小值有最小可见高度。
 - **周末和星期占比** 按 Token 数加权，不按登录次数。缓存占比以总输入为分母。输入复用倍数等于总输入除以其余输入。
-- **称号** 由 scripts/muse/honors.py 决定，优先考虑数量里程碑，再考虑连用、活跃天数、周末偏好、集中爆发、模型集中度、工具数和缓存特征。称号旁边的说明由统计值生成，不与其他用户比较，也不推算全网百分位。
+- **称号** 和使用风格由 `scripts/muse/honors.py` 分别计算。数值档位使用原始整数，和显示舍入无关。详情见[称号与计价](guide.md)。不推算全网百分位。
 
 ## 美元折算与复核
 
@@ -55,11 +55,15 @@ Codex 的缓存读取包含在输入内，推理包含在输出内。累计值�
 计价覆盖率 = 可完整计价的型号所用 Token / 全部 Token
 ```
 
-只计可匹配标价的部分。没有单价的行在 CSV 中留空。明确的零费率与缺价分开处理。日均费用按相同口径除以活跃日数。无价部分不外推。明确计入总输入且未单列写入时，非读取部分按普通输入价计算。
+只计可匹配标价的部分。没有单价的行保留用量、计价状态和缺价原因，金额留空。明确的零费率与缺价分开处理。日均费用按相同口径除以活跃日数。无价部分不外推。明确计入总输入且未单列写入时，非读取部分按普通输入价计算。
 
-为了让不同客户端可比较，按同一套标准文本或基础档美元价格回算整段历史。Claude 使用短时缓存写入价。OpenAI 有写入价时采用短时档。仅提供自动缓存、未区分写入价的条目按普通输入价。DeepSeek 使用非高峰档。模型别名映射到对应基础型号，不复原长上下文阶梯、特殊推理速度、历史调价、地区、订阅、赠额、批处理、折扣、缓存存储费、工具费、图片音视频附加价或税费。缓存节省是假定相同输入全按普通价的差额。实际开支请以服务商账单为准。
+为了让不同客户端可比较，按同一套标准文本或基础档美元价格回算整段历史。Claude 使用短时缓存写入价。OpenAI 有写入价时采用短时档。仅提供自动缓存、未区分写入价的条目按普通输入价。DeepSeek 直连版使用非高峰档。区分表内有独立费率的免费、批处理和特定路由版本。普通型号按基础档估算，不复原长上下文阶梯、历史调价、地区、订阅、赠额、未标注的批处理或折扣、缓存存储费、工具费、图片音视频附加价或税费。缓存节省是假定相同输入全按普通价的差额。实际开支请以服务商账单为准。
 
-公开价格来源包括 [OpenAI](https://developers.openai.com/api/docs/pricing?latest-pricing-expanded=true)、[Anthropic](https://platform.claude.com/docs/en/about-claude/pricing)、[Google](https://ai.google.dev/gemini-api/docs/pricing)、[Grok](https://docs.grok.com/developers/models/grok-4.7)、[DeepSeek](https://api-docs.deepseek.com/quick_start/pricing)、[Z.AI](https://docs.z.ai/guides/overview/pricing)、[Kimi](https://platform.kimi.ai/docs/pricing/chat) 和 [MiniMax](https://platform.minimax.io/docs/pricing/overview)。基础数据还参考了 [Models.dev](https://models.dev/) 的型号条目。所有链接只供人工核对，运行时不会访问。
+公开价格来源包括 [OpenAI](https://developers.openai.com/api/docs/pricing?latest-pricing-expanded=true)、[Anthropic](https://platform.claude.com/docs/en/about-claude/pricing)、[Google](https://ai.google.dev/gemini-api/docs/pricing)、[Grok](https://docs.grok.com/developers/models/grok-4.7)、[DeepSeek](https://api-docs.deepseek.com/quick_start/pricing)、[Z.AI](https://docs.z.ai/guides/overview/pricing)、[Kimi](https://platform.kimi.ai/docs/pricing/chat) 和 [MiniMax](https://platform.minimax.io/docs/pricing/overview)。基础数据还参考了 [Models.dev](https://models.dev/) 的型号条目。渠道参考、旧型号、未标价的原因与快照抽样见[价格覆盖](guide.md#价格覆盖)。每个有价 ID 都通过价表的 `origin` 和 `sources` 字段关联出处。所有链接只供人工核对，运行时不会访问。
+
+## 分享与本机运行
+
+二维码在导出图的最终尺寸上按整数像素绘制，四周留四个码点的纯白区。所有人的码点矩阵相同，只编码仓库的 README 链接。程序不解析二维码、不请求网址，也不向网址附带署名、用量、设备信息或追踪参数。使用 `--no-qr` 会去掉右下角的二维码并重排三列统计。
 
 ## 导出约定
 

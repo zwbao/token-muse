@@ -14,8 +14,8 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from muse.errors import InputError
-from muse.honors import title
-from muse.pricing import book, quote
+from muse.honors import style, tier, title
+from muse.pricing import DEFAULT, book, coverage, quote, reason
 from muse.report import SOURCE_NAMES, Report, demo
 
 sys.dont_write_bytecode = True
@@ -35,7 +35,11 @@ def arguments():
         "--squad", choices=["model", "family"], default="model", help="角色按模型版本或家族前三组合"
     )
     p.add_argument("--sources", help="限定扫描来源，用英文逗号分隔")
-    p.add_argument("--list-sources", action="store_true", help="列出适配器后退出")
+    mode.add_argument("--gallery", action="store_true", help="只画所有家族角色，不扫描日志")
+    mode.add_argument(
+        "--coverage", action="store_true", help="仅检查内置型号的本地价表覆盖情况，不扫描日志"
+    )
+    mode.add_argument("--list-sources", action="store_true", help="列出适配器后退出")
     p.add_argument("--home", type=Path, help="指定本地日志根目录，默认为当前用户目录")
     p.add_argument("--rates", type=Path, help="完整的本地美元价表 JSON")
     p.add_argument("--out", "-o", type=Path, help="输出 PNG，默认当前目录")
@@ -45,6 +49,7 @@ def arguments():
     p.add_argument("--export", type=Path, help="可选，另存仅含统计结果的私人 JSON 快照")
     p.add_argument("--audit", type=Path, help="可选，另存按型号分列计数与费用的 CSV")
     p.add_argument("--caption", type=Path, help="可选，另存不含署名和金额的中文配文 TXT")
+    p.add_argument("--no-qr", action="store_true", help="隐藏指向项目 GitHub 安装说明的二维码")
     p.add_argument("--stats", action="store_true", help="在本地终端额外打印统计 JSON")
     p.add_argument("--force", action="store_true", help="替换同名输出文件")
     p.add_argument(
@@ -106,19 +111,34 @@ def audit(r, estimate, rates):
             "API 折算 USD",
             "缓存节省 USD",
             "价表日期",
+            "计价状态",
+            "价格来源",
+            "参考链接",
+            "缺价原因",
         ]
     )
-    prices = book(rates)["rates"]
+    card = book(rates) if rates else DEFAULT
+    prices = card["rates"]
     for key, total, amount, saved in sorted(estimate.breakdown, key=lambda row: -row[1]):
+        if rates:
+            source, url = ("本地自定义", "") if key in prices else ("", "")
+        else:
+            source, url = card["sources"].get(card["origin"].get(key), ("", ""))
+        why = reason(key, r.versions[key], card)
+        status = "未计价" if why else "明确免费" if not any(prices[key]) else "已计价"
         w.writerow(
             [
                 key,
                 *r.versions[key],
                 total,
                 *prices.get(key, ("",) * 4),
-                f"{amount:.9f}" if amount is not None else "",
-                f"{saved:.9f}" if saved is not None else "",
+                format(amount, "f") if amount is not None else "",
+                format(saved, "f") if saved is not None else "",
                 estimate.prices_as_of,
+                status,
+                source,
+                url,
+                why,
             ]
         )
     return buf.getvalue().encode("utf-8-sig")
@@ -166,11 +186,27 @@ def output(p, replace):
 
 def main():
     a = arguments()
+    if a.coverage:
+        print(
+            json.dumps(
+                coverage(book(a.rates) if a.rates else DEFAULT), ensure_ascii=False, indent=2
+            )
+        )
+        return
     if a.list_sources:
         print("\n".join(f"{k:<14} {v}" for k, v in SOURCE_NAMES.items()))
         return
-    from muse.poster import caption, cast, render, validate_handle
+    from muse.poster import caption, cast, gallery, render, validate_handle
 
+    if a.gallery:
+        if any((a.export, a.caption, a.audit, a.stats, a.home, a.sources, a.archives)):
+            raise InputError("角色图鉴模式不读取日志，也不导出用量")
+        target = a.out or Path("Token-Muse-characters.png")
+        output_check(a, [(target, ".png")])
+        with output(target, a.force) as temp:
+            gallery(a.scale).save(temp, format="PNG", compress_level=7)
+        print("已在本机生成角色图鉴。")
+        return
     validate_handle(a.handle)
     book(a.rates)
     sidecars = [(a.export, ".json"), (a.audit, ".csv"), (a.caption, ".txt")]
@@ -179,7 +215,7 @@ def main():
     target = a.out or Path(f"Token-Muse-{'demo' if r.sample else r.year}.png")
     output_check(a, [(target, ".png"), *sidecars])
     estimate = quote(r.versions, a.rates)
-    img = render(r, a.handle, a.scale, a.squad, a.rates)
+    img = render(r, a.handle, a.scale, a.squad, a.rates, qr=not a.no_qr)
     with output(target, a.force) as temp:
         img.save(temp, format="PNG", compress_level=7)
     if a.export:
@@ -220,6 +256,11 @@ def main():
             if estimate.covered
             else None,
             "title": title(r)[0],
+            "level": tier(r.total).number,
+            "next_threshold": tier(r.total).next_threshold,
+            "playstyle": style(r)[0],
+            "priced_rows": sum(v is not None for _, _, v, _ in estimate.breakdown),
+            "unpriced_rows": sum(v is None for _, _, v, _ in estimate.breakdown),
             "squad": [row[0] for row in cast(r, a.squad)],
             "sample": r.sample,
         }

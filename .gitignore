@@ -29,3 +29,5 @@ __pycache__/
 *.txt
 !/requirements.txt
 !/assets/fonts/*-OFL.txt
+!/tests/openrouter-20261216.txt
+!/references/characters.png

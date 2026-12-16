@@ -1,6 +1,6 @@
 # Token Muse
 
-[简体中文](README.md) · [Methodology in Chinese](references/method.md) · [MIT](LICENSE)
+[简体中文](README.md) · [Characters](references/characters.png) · [Methodology in Chinese](references/method.md) · [MIT](LICENSE)
 
 **Which model wore the crown this year?** Token Muse turns local usage logs from Claude Code, Codex, Gemini CLI and other agents into an illustrated annual recap in Simplified Chinese.
 
@@ -14,6 +14,8 @@ Install the skill at https://github.com/zwbao/token-muse and make my annual toke
 
 The initial installation may need internet access to download the skill and its dependencies. Usage analysis, cost estimates and rendering run locally. The default output is a 3200 × 2000 PNG.
 
+**Scanned a friend's poster?** Send the line above to Codex on your computer. The QR code opens this README. It carries no personal data and does not run an installer.
+
 ![Token Muse poster made with the built-in synthetic sample](references/example.png)
 
 *This example uses synthetic data. Your own top models, usage patterns and milestones determine the characters, calendar and title.*
@@ -23,6 +25,13 @@ The initial installation may need internet access to download the skill and its 
 > Use `$token-muse` to make this year's poster with the handle sky. Only count Claude Code and Codex.
 >
 > Use `$token-muse` to rank the top three model families and write a caption for sharing the poster.
+
+## What's on the poster
+
+- The top model gets the crown. Two more join the lineup when available. [64 families](references/characters.png) have their own artwork. You can also group different versions into one family.
+- **18 volume tiers** range from a first token to 10¹⁸ tokens. **15 activity styles** describe habits such as a weekend preference or a favorite model. [See the rules in Chinese](references/guide.md).
+- The calendar, monthly bars, peak day, streaks, cache usage and USD estimate come from local records. The poster shows how many tokens could be priced.
+- The default QR code links to this repository. Ask Codex to hide it or use `--no-qr`. Generate a character sheet without any usage data using `--gallery`.
 
 ## Other ways to run Token Muse
 
@@ -52,6 +61,9 @@ The skill lives at the repository root. The arguments for Codex's skill installe
 # List the local clients and their identifiers
 sh scripts/run --list-sources
 
+# Inspect the bundled rate card without reading any personal logs
+sh scripts/run --coverage
+
 # Current year, selected clients, optional reusable snapshot and price breakdown
 sh scripts/run --sources claude,codex --handle sky \
   --out out/recap.png --export out/usage.json --audit out/prices.csv
@@ -73,7 +85,7 @@ Omit `--sources` to scan all supported clients. Omit `--handle` to keep the post
 
 - The renderer uses the bundled fonts, illustrations and price table. The local scripts do not upload data, invoke remote image generation, or install packages automatically. Use a local terminal for a fully offline workflow. A hosted assistant can receive any text or output shared with it.
 - The 19 adapters cover known client formats and locations. Coverage depends on the platform, client version and log retention. Empty results are reported explicitly. Usage is never filled in with sample data.
-- API estimates use the bundled USD price snapshot. Missing rates are excluded, and the poster shows the share of tokens priced. Subscription fees, discounts and historical prices may differ. Active time counts five-minute intervals containing events and should not be interpreted as hours worked.
+- API estimates use the bundled USD price snapshot, including some historical and third-party reference rates. Missing rates are excluded. Use `--audit` for per-model costs, sources and reasons for missing prices. Subscription fees, discounts and historical prices may differ. Active time counts five-minute intervals containing events and should not be interpreted as hours worked.
 - Keep your own poster, JSON, CSV and captions private until you have reviewed them. For bug reports, use synthetic data. See the [methodology](references/method.md) and [artwork notes](references/assets.md) in Chinese.
 
 ## Development and credits

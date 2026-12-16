@@ -149,6 +149,31 @@ class Offline(unittest.TestCase):
         self.assertEqual(code, 0, err)
         self.assertTrue(json.loads(out)["sample"])
 
+    def test_coverage_and_gallery_never_read_a_home(self):
+        with patch("muse.collect.collect", side_effect=AssertionError("unexpected scan")):
+            code, out, err = self.invoke("--coverage")
+            self.assertEqual(code, 0, err)
+            self.assertEqual(json.loads(out)["families"], len(ART))
+            self.assertFalse(self.image.exists())
+            code, out, err = self.invoke("--gallery", "--out", self.image, "--scale", 1)
+            self.assertEqual(code, 0, err)
+            with Image.open(self.image) as im:
+                self.assertEqual(im.width, 1600)
+                self.assertFalse(im.info)
+
+    def test_disabled_qr_and_extended_stats(self):
+        code, out, err = self.invoke(
+            "--no-qr", "--stats", "--demo", "--out", self.image, "--scale", 1
+        )
+        self.assertEqual(code, 0, err)
+        stats = json.loads(out)
+        self.assertEqual(stats["level"], 9)
+        self.assertEqual(stats["playstyle"], "年度常驻嘉宾")
+        self.assertEqual(stats["next_threshold"], 90_000_000_000)
+        self.assertEqual(stats["unpriced_rows"], 0)
+        with Image.open(self.image) as im:
+            self.assertNotEqual(im.getpixel((1406, 774)), (23, 38, 64))
+
     def test_art_sources_and_order(self):
         for brand, variants in ART.items():
             for sprite in variants:
@@ -172,5 +197,5 @@ class Offline(unittest.TestCase):
             r.add("2021-02-03", "Local", n, 0, 0, model)
         squad = cast(r.finish(), "model")
         self.assertEqual([m[0] for m in squad], ["Gemma", "Mistral", "Llama"])
-        self.assertEqual([m[-1] for m in squad], ["f0", "f1", "f2"])
+        self.assertEqual([m[-1] for m in squad], ["g2", "g1", "g0"])
         self.assertEqual(render(r, scale=1).size, (1600, 1000))

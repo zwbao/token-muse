@@ -11,7 +11,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 from .errors import InputError
-from .honors import title
+from . import repo_qr
+from .honors import BOUNDS, style, tier, title
 from .pricing import brand, display, quote
 from .report import DAY, ranked
 
@@ -46,9 +47,21 @@ def get_font(face, pixels):
 
 
 def compact(n, places=2):
-    for base, unit in [(10**16, "京"), (10**12, "万亿"), (10**8, "亿"), (10**4, "万")]:
+    for base, unit in [
+        (10**24, "秭"),
+        (10**20, "垓"),
+        (10**16, "京"),
+        (10**12, "万亿"),
+        (10**8, "亿"),
+        (10**4, "万"),
+    ]:
         if n >= base:
-            return f"{n / base:.{places}f}", unit
+            label = f"{n / base:.{places}f}"
+            # Avoid awarding a threshold by display rounding alone.
+            for bound in (*BOUNDS, 10**19, 10**20, 10**24):
+                if n < bound <= round(float(label) * base):
+                    return f"<{bound / base:g}", unit
+            return label, unit
     return f"{n:,.0f}", ""
 
 
@@ -61,8 +74,14 @@ def stamp(d):
     return d.strftime("%m.%d")
 
 
-def pct(n, total):
-    return "<0.1%" if 0 < n / total < 0.001 else f"{n / total:.1%}"
+def pct(n, total, digits=1):
+    # 99.999% priced is still missing data. Keep exact 0 and 100 distinct.
+    scale = 10 ** (digits + 2)
+    if 0 < n * scale < total:
+        return f"<{10**-digits:.{digits}f}%"
+    if 0 < (total - n) * scale < total:
+        return f">{100 - 10**-digits:.{digits}f}%"
+    return f"{n / total:.{digits}%}"
 
 
 def validate_handle(handle):
@@ -75,9 +94,9 @@ def validate_handle(handle):
 
 
 class Canvas:
-    def __init__(self, scale):
+    def __init__(self, scale, height=HEIGHT):
         self.s = scale
-        self.im = Image.new("RGB", (int(WIDTH * scale), int(HEIGHT * scale)), WHITE)
+        self.im = Image.new("RGB", (int(WIDTH * scale), int(height * scale)), WHITE)
         self.d = ImageDraw.Draw(self.im)
 
     def xy(self, coords):
@@ -317,6 +336,28 @@ def calendar(c, r):
         cell(x, y, dx - 3.8, dy - 3.5, style)
 
 
+def label_rows(name, face, cap):
+    """Keep long identifiers legible without hiding release or route suffixes."""
+    font = get_font(face, 15)
+    if font.getlength(name) <= cap:
+        return [name]
+    split = [i + 1 for i, ch in enumerate(name[:-1]) if ch in " -"]
+    if not split:
+        return [name]
+    cut = min(split, key=lambda i: max(font.getlength(name[:i].rstrip()), font.getlength(name[i:])))
+    return [name[:cut].rstrip(), name[cut:]]
+
+
+def identifier(c, x, y, name, cap):
+    face = "bold" if name.isascii() else 680
+    rows = label_rows(name, face, cap)
+    if len(rows) == 1:
+        c.txt(x, y, name, 22, face, NAVY, cap=cap)
+    else:
+        c.txt(x, y - 8, rows[0], 16, face, NAVY, cap=cap)
+        c.txt(x, y + 8, rows[1], 16, face, NAVY, cap=cap)
+
+
 def ranking(c, r, x, right, title, icon, counter):
     section(c, x, 786, icon, title)
     vals = ranked(counter)[:4]
@@ -325,17 +366,26 @@ def ranking(c, r, x, right, title, icon, counter):
         y = 806 + (148 / n) * (j + 0.5)
         col = BLUE if j == 0 else MUTED
         c.txt(x + 1, y, f"{j + 1:02d}", 20, "italic", col)
-        c.txt(x + 40, y, name, 22, "bold" if name.isascii() else 650, NAVY, cap=right - x - 240)
+        name_cap = right - x - 40 - 93 - 117 - 8
+        identifier(c, x + 40, y, name, name_cap)
         s = short(value)
         c.txt(right - 95, y, s, 19, 700, INK, "r", cap=117)
         c.txt(right, y, pct(value, r.total), 21, "bold", col, "r", cap=79)
 
 
-def monthly(c, r):
-    x, right = 578, 1022
+def monthly(c, r, x, right):
     section(c, x, 786, "pulse", "月度用量")
     amount = max(r.months)
-    c.txt(right, 787, f"{r.top_month} 月最高   {short(amount)}", 18, 700, ORANGE, "r", cap=245)
+    c.txt(
+        right,
+        787,
+        f"{r.top_month} 月最高   {short(amount)}",
+        18,
+        700,
+        ORANGE,
+        "r",
+        cap=right - x - 150,
+    )
     for k in range(3):
         y = 819 + 50 * k
         c.line([(x, y), (right, y)], "#E1EBF6", 1)
@@ -352,18 +402,70 @@ def monthly(c, r):
 
 
 ART = {
-    "Claude": ("a0", "c0", "c2"),
-    "GPT": ("a1", "c1", "c3"),
-    "Grok": ("a2", "e3"),
-    "DeepSeek": ("a3", "e1"),
+    "Claude": ("a0", "c0", "c2", "x0"),
+    "GPT": ("a1", "c1", "c3", "x1"),
+    "Grok": ("a2", "e3", "x2"),
+    "DeepSeek": ("a3", "e1", "x3"),
     "Gemini": ("b0", "e0", "e2"),
-    "Kimi": ("b1",),
-    "GLM": ("b2",),
-    "Qwen": ("b3",),
-    "MiniMax": ("d0",),
-    "豆包": ("d1",),
-    "MiMo": ("d2",),
-    "混元": ("d3",),
+    "Kimi": ("b1", "u0", "u1"),
+    "GLM": ("b2", "u2", "u3"),
+    "Qwen": ("b3", "v0", "v1"),
+    "MiniMax": ("d0", "w0", "w1"),
+    "豆包": ("t1", "t0", "t2", "t3"),
+    "MiMo": ("d2", "v2", "v3"),
+    "混元": ("d3", "w2", "w3"),
+    "Llama": ("g0",),
+    "Mistral": ("g1",),
+    "Gemma": ("g2",),
+    "StepFun": ("g3",),
+    "Meta Muse": ("h0",),
+    "Nemotron": ("h1",),
+    "Phi": ("h2",),
+    "Composer": ("h3",),
+    "文心": ("i0",),
+    "Ling": ("i1",),
+    "讯飞星火": ("i2",),
+    "Yi": ("i3",),
+    "Cohere": ("j0",),
+    "Perplexity": ("j1",),
+    "Amazon": ("j2",),
+    "Granite": ("j3",),
+    "Aion": ("k0",),
+    "Sakana": ("k1",),
+    "Inkling": ("k2",),
+    "Solar": ("k3",),
+    "Hermes": ("l0",),
+    "Liquid": ("l1",),
+    "百川": ("l2",),
+    "Reflection": ("l3",),
+    "Jamba": ("m0",),
+    "KAT": ("m1",),
+    "LongCat": ("m2",),
+    "Macaron": ("m3",),
+    "TheDrummer": ("n0",),
+    "Bonsai": ("n1",),
+    "Perceptron": ("n2",),
+    "Schematron": ("n3",),
+    "Reka": ("o0",),
+    "Relace": ("o1",),
+    "Morph": ("o2",),
+    "Juice": ("o3",),
+    "DaisyRose": ("p0",),
+    "Mi:dm": ("p1",),
+    "Ripple": ("p2",),
+    "Motif": ("p3",),
+    "Particle": ("q0",),
+    "Glimpse": ("q1",),
+    "Fireworks": ("q2",),
+    "Palmyra": ("q3",),
+    "UI-TARS": ("r0",),
+    "Dolphin": ("r1",),
+    "Chimera": ("r2",),
+    "Lunaris": ("r3",),
+    "MythoMax": ("s0",),
+    "ScaleDown": ("s1",),
+    "Flint": ("s2",),
+    "Trinity": ("s3",),
 }
 
 
@@ -376,8 +478,16 @@ def cast(r, mode):
     for name, group, count in ranked_ids:
         variants = ART.get(group, ())
         j = seen.get(group, 0)
-        # Give each spare seat its own neutral mascot without changing the standings.
-        sprite = variants[j] if j < len(variants) else f"f{len(result)}"
+        # If a family has fewer than three expressions, keep the right identity
+        # and add a small comic accent to the repeat instead of changing ranks.
+        if len(variants) > 3 and len(ranked_ids) == 1:
+            sprite = variants[3]  # Solo partner, special pose
+        elif j < len(variants):
+            sprite = variants[j]
+        elif variants:
+            sprite = variants[0] + ("!" if j == 1 else "?")
+        else:
+            sprite = f"f{len(result)}"
         result.append((name, group, count, sprite))
         seen[group] = j + 1
     return result
@@ -404,7 +514,8 @@ def caption(r, mode="model"):
             note += f"离千亿就只差{left} Token 了"
         else:
             note += "就能凑够一千亿了"
-    lines = [opening, note + "。"]
+    habit = style(r)[0]
+    lines = [opening, f"年度打法是「{habit}」。{note}。"]
     squad = cast(r, mode)
     names = [row[0] for row in squad]
     families = [row[1] for row in squad]
@@ -426,14 +537,39 @@ def caption(r, mode="model"):
     return "\n".join(lines) + "\n"
 
 
+# Slightly off-center gutters in some sheets. Use the empty strip between
+# stickers so the neighboring hair or sleeve never appears in another seat.
+# X cuts for the top / bottom rows, Y cuts for the left / right columns.
+GUTTERS = {
+    "a": (619, 631, 627, 627),
+    "b": (628, 628, 617, 625),
+    "e": (627, 630, 627, 627),
+    "f": (627, 627, 626, 625),
+    "n": (627, 605, 627, 626),
+    "q": (627, 617, 627, 627),
+    "t": (627, 627, 617, 617),
+    "u": (627, 627, 619, 621),
+    "x": (621, 632, 627, 621),
+}
+
+
 def figure(c, x, floor, size, sprite):
     # Draw the selected atlas tile; source bitmaps remain untouched.
     with Image.open(ASSETS / f"team-{sprite[0]}.png") as atlas:
         row, col = divmod(int(sprite[1]), 2)
         w, h = atlas.width // 2, atlas.height // 2
-        tile = atlas.crop((col * w, row * h, (col + 1) * w, (row + 1) * h))
-        tile = tile.resize(c.xy((size, size)), Image.Resampling.LANCZOS)
-        c.im.paste(tile, c.xy((x - size / 2, floor - size)), tile)
+        cuts = GUTTERS.get(sprite[0], (w, w, h, h))
+        midx, midy = cuts[row], cuts[2 + col]
+        bounds = (
+            midx if col else 0,
+            midy if row else 0,
+            atlas.width if col else midx,
+            atlas.height if row else midy,
+        )
+        tile = atlas.crop(bounds)
+        ratio = size * c.s / max(tile.size)
+        tile = tile.resize(tuple(round(v * ratio) for v in tile.size), Image.Resampling.LANCZOS)
+        c.im.paste(tile, (round(x * c.s - tile.width / 2), round(floor * c.s - tile.height)), tile)
 
 
 def crown(c, x, y, angle=-0.27):
@@ -472,25 +608,40 @@ def team(c, r, mode):
         figure(c, x, b, s, sprite)
         if j == 0:
             crown(c, x - 76, 96, -0.48)
+        elif sprite.endswith(("!", "?")):
+            ex = x + (72 if j == 2 else -72)
+            c.dot(ex, 118, 21, WHITE, NAVY, 2.5)
+            c.txt(
+                ex,
+                118,
+                "!!" if sprite[-1] == "!" else "…",
+                26,
+                "nums" if sprite[-1] == "!" else 900,
+                BLUE,
+                "c",
+            )
         tag = f"#{j + 1}"
-        col = NAVY
         w = 34
         face = "bold" if name.isascii() else 750
         ink = get_font(face, round(22 * c.s)).getbbox(name)
         dx = min(170, (ink[2] - ink[0]) / c.s)
+        rows = label_rows(name, face, 170)
+        if len(rows) > 1:
+            dx = min(170, max(get_font(face, 16).getlength(row) for row in rows))
         left = x - (dx + 43) / 2
         c.box((left, b + 6, left + w, b + 33), "#FFCF55" if j == 0 else "#E3EAF4", 7)
         c.txt(left + w / 2, b + 19, tag, 19, "italic", NAVY, "c")
-        c.txt(left + 43, b + 19, name, 22, face, col, cap=170)
+        identifier(c, left + 43, b + 19, name, 170)
 
 
 def money(amount, decimals=0):
-    if 0 < amount < 0.01:
+    if 0 < amount * 100 < 1:
         return "<$0.01"
     if amount < 100:
         decimals = 2
-    if amount >= 1_000_000:
-        return f"${amount / 1_000_000:,.2f}M"
+    for unit, suffix in ((10**18, "E"), (10**15, "P"), (10**12, "T"), (10**9, "B"), (10**6, "M")):
+        if amount >= unit:
+            return f"${amount / unit:,.2f}{suffix}"
     return f"${amount:,.{decimals}f}"
 
 
@@ -527,11 +678,15 @@ def header(c, r, handle, estimate, mode):
     w = c.txt(47, 108, name, 48, "bold" if name.isascii() else 820, NAVY, cap=420)
     award, note = title(r)
     x = 47 + w + 21
-    chip = 62 + len(award) * 23
+    chip = 125 + len(award) * 23
     c.box((x, 86, x + chip, 130), "#FFE186", 10)
-    c.star(x + 23, 108, 12, NAVY)
-    c.txt(x + 42, 108, award, 23, 850, NAVY)
-    c.txt(49, 161, note, 21, 610, MUTED, cap=725)
+    c.star(x + 20, 108, 11, NAVY)
+    c.txt(x + 37, 108, f"Lv.{tier(r.total).number:02d}", 21, "italic", NAVY)
+    c.line([(x + 92, 97), (x + 92, 119)], "#CEAA42", 1.4)
+    c.txt(x + 106, 108, award, 23, 850, NAVY)
+    width = c.txt(49, 161, style(r)[0], 21, 800, INK)
+    c.dot(61 + width, 161, 2.5, FADED)
+    c.txt(74 + width, 161, note, 21, 610, MUTED, cap=705 - width)
     num, unit = compact(r.total)
     w = c.txt(43, 235, num, 111, "nums", BLUE, cap=312 if unit else 350, kern=-2)
     if unit:
@@ -541,7 +696,7 @@ def header(c, r, handle, estimate, mode):
     dollar = money(estimate.value) if estimate.covered else "—"
     c.txt(474, 236, dollar, 91, "italic", NAVY, cap=323, kern=-1.5)
     costnote = (
-        f"API 标价折算   ·   覆盖 {estimate.covered / r.total:.2%}"
+        f"API 标价折算   ·   覆盖 {pct(estimate.covered, r.total, 2)}"
         if estimate.covered
         else "API 标价折算   ·   缺少对应单价"
     )
@@ -604,8 +759,7 @@ def metrics(c, r, quote):
         c.txt(x, 453, sub, 18, 570, MUTED, cap=245)
 
 
-def profile(c, r, q):
-    x, right = 1098, 1553
+def profile(c, r, q, x, right):
     section(c, x, 786, "cache", "缓存与工具")
     i, read, out = r.totals
     hit = pct(read, i + read) if i + read else "—"
@@ -620,7 +774,7 @@ def profile(c, r, q):
     ]
     for j, (key, val) in enumerate(rows):
         y = 824 + 37 * j
-        c.txt(x, y, key, 19, 590, MUTED, cap=222)
+        label = c.txt(x, y, key, 19, 590, MUTED, cap=222)
         c.txt(
             right,
             y,
@@ -629,7 +783,7 @@ def profile(c, r, q):
             "bold" if val.isascii() else 700,
             BLUE if j == 0 else NAVY,
             "r",
-            cap=247,
+            cap=right - x - label - 12,
         )
 
 
@@ -661,7 +815,7 @@ def footer(c, r):
     )
 
 
-def render(r, handle="", scale=2, mode="model", rates=None):
+def render(r, handle="", scale=2, mode="model", rates=None, *, qr=True):
     r.finish()
     validate_handle(handle)
     c = Canvas(max(3, scale))
@@ -669,24 +823,56 @@ def render(r, handle="", scale=2, mode="model", rates=None):
     header(c, r, handle, q, mode)
     metrics(c, r, q)
     calendar(c, r)
-    c.line([(47, 752), (1553, 752)])
-    for x in [540, 1060]:
+    c.line([(47, 750), (1553, 750)])
+    dividers = (511, 964, 1378) if qr else (540, 1060)
+    columns = ((47, 481), (542, 932), (996, 1347)) if qr else ((47, 502), (578, 1022), (1098, 1553))
+    for x in dividers:
         c.line([(x, 775), (x, 937)])
     if r.version_totals:
         ranking(
             c,
             r,
-            47,
-            502,
+            *columns[0],
             "模型排行",
             "models",
             {display(k): v for k, v in r.version_totals.items()},
         )
     else:
-        ranking(c, r, 47, 502, "工具排行", "apps", r.clients)
-    monthly(c, r)
-    profile(c, r, q)
+        ranking(c, r, *columns[0], "工具排行", "apps", r.clients)
+    monthly(c, r, *columns[1])
+    profile(c, r, q, *columns[2])
+    if qr:
+        c.plane(1412, 935, 22)
+        c.txt(1442, 945, "扫码做同款", 20, 800, BLUE)
     footer(c, r)
+    image = c.im
     if c.s > scale:
-        return c.im.resize((WIDTH * scale, HEIGHT * scale), Image.Resampling.LANCZOS)
-    return c.im
+        image = c.im.resize((WIDTH * scale, HEIGHT * scale), Image.Resampling.LANCZOS)
+    if qr:
+        repo_qr.stamp(image, scale, 1476, 844, NAVY)
+    return image
+
+
+def gallery(scale=1):
+    """Public character index. No report, log access or user identifiers."""
+    columns = 8
+    rows = math.ceil(len(ART) / columns)
+    height = 126 + rows * 184
+    c = Canvas(max(2, scale), height)
+    c.box((0, 0, WIDTH, 86), "#F3F7FE")
+    c.plane(44, 22, 42)
+    c.txt(103, 43, "TOKEN MUSE", 34, "nums", NAVY, kern=0.5)
+    c.line([(325, 27), (325, 60)], LINE, 2)
+    c.txt(352, 43, "角色图鉴", 27, 900, BLUE)
+    c.txt(1550, 43, f"{len(ART)} 个家族    /    谁在你的前三名？", 22, 750, MUTED, "r")
+    for i, (label, variants) in enumerate(ART.items()):
+        row, col = divmod(i, columns)
+        x = 128 + 192 * col
+        y = 105 + row * 184
+        if row and col == 0:
+            c.line([(45, y - 11), (1555, y - 11)], "#E3ECF6", 1)
+        figure(c, x, y + 132, 130, variants[0])
+        c.txt(x, y + 151, label, 22, "bold" if label.isascii() else 780, NAVY, "c", cap=174)
+    if c.s == scale:
+        return c.im
+    return c.im.resize((WIDTH * scale, height * scale), Image.Resampling.LANCZOS)
