@@ -48,15 +48,15 @@
 
 ## 价格覆盖
 
-**2026-12-16 的离线快照**包含 543 个型号或计费版本，其中 536 个有输入和输出单价。计费版本包含批处理、免费和特定渠道等不同条目。仅识别到家族的分类和完全未知的记录单独处理，不参加这个分母。
+**2026-12-16 的离线快照**包含 543 个型号或计费版本，其中 537 个有输入和输出单价。计费版本包含批处理、免费和特定渠道等不同条目。仅识别到家族的分类和完全未知的记录单独处理，不参加这个分母。
 
 | 范围 | 条目 | 处理方式 |
 | --- | ---: | --- |
 | 四列均可估算 | 410 | 按普通输入、缓存读取、缓存写入和输出计价。包含 17 个明确免费的条目 |
-| 缺少独立缓存读取价 | 126 | 该型号没有缓存读取时可以估算。如有读取，保留其全部用量并将该行金额留空 |
-| 暂无可靠单价 | 7 | 记录原因，可排序、可出图，不向总价外推 |
+| 缺少独立缓存读取价 | 127 | 该型号没有缓存读取时可以估算。如有读取，保留其全部用量并将该行金额留空 |
+| 暂无可靠单价 | 6 | 记录原因，可排序、可出图，不向总价外推 |
 
-这七个标识分别是 `gpt-5.3-codex-spark`、`codex-auto-review`、`kimi-for-coding`、`hy4-preview-f`、`hunyuan-4`、`spark-x1`、`yi-lightning`。原因包括没有独立的美元 API 单价、底层版本不明、旧版快照曾合并不同费率。只有家族名时也不会套用这个家族的平均价。没有任何可计价用量时，海报金额显示为横线。
+这六个标识分别是 `gpt-5.3-codex-spark`、`codex-auto-review`、`kimi-for-coding`、`hy4-preview-f`、`hunyuan-4`、`spark-x1`。原因包括没有独立的美元 API 单价、底层版本不明、旧版快照曾合并不同费率。只有家族名时也不会套用这个家族的平均价。没有任何可计价用量时，海报金额显示为横线。
 
 **图上显示的是个人用量覆盖率。** 程序用能完整估价的 Token 数除以全部 Token 数，与价表的条目覆盖率分开。即使只漏了一个 Token，也不会把部分覆盖显示成 100.00%。
 
@@ -64,6 +64,7 @@
 
 - [随包价表](../assets/prices-usd.json)以每百万 Token 的美元数计价。每个有价标识都可以从 `origin` 查到 `sources` 中的出处和链接。按公开基础档回算全年，未另列写入单价时默认使用普通输入价。明确给出的 0 会保留。价格可能随时调整。
 - 优先参考厂商定价和 [Models.dev](https://models.dev/api.json) 对应厂商的基础档。部分条目引用 [OpenRouter](https://openrouter.ai/api/v1/models)、[LiteLLM](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json) 的渠道或历史记录。例如 `qwen3.6-max-preview` 采用 [AIHubMix 渠道参考](https://aihubmix.com/model/qwen3.6-max-preview)，`kimi-k2.5` 采用 [Moonshot 历史参考](https://platform.moonshot.ai/docs/guide/kimi-k2-5-quickstart)。来源不同，同名模型的标价也可能不同。
+- `yi-lightning` 按每百万输入和输出 Token 各约 0.14 美元回算，见 [ReleasedModels 历史价](https://www.releasedmodels.com/models/yi-lightning)和 [APIs.io 价格记录](https://apis.io/plans/01-ai/01-ai-plans-pricing/)。这个近似值用于旧记录，缺少独立的缓存读取价。
 - `hy4-flash` 与 `hy4-flash-free` 分开。前者适用[腾讯云国际站](https://www.tencentcloud.com/document/product/1300/78937)的常规价，后者仅代表日志明确标记的免费版本。不会看到未知的 `-free` 后缀就删掉它，或把所有使用同一厂商的记录都判成免费。
 - 估算不含订阅费、优惠券、地区差异、长上下文附加价、图片或音视频费用、工具调用费及税费。需要对账时请以自己的服务商账单为准。
 

@@ -60,6 +60,17 @@ class Registry(unittest.TestCase):
         self.assertEqual(info["unpriced"], gaps)
         self.assertEqual(info["families"], len(ART))
 
+    def test_yi_historical_rate_leaves_cache_reads_unpriced(self):
+        k = canonical("01ai/yi-lightning")
+        self.assertEqual(k, "yi-lightning")
+        self.assertEqual(DEFAULT["origin"][k], "yi-old")
+        result = quote({k: [1_000_000, 0, 0, 1_000_000]})
+        self.assertEqual(result.value, Decimal("0.28"))
+        self.assertEqual(result.covered, 2_000_000)
+        cached = quote({k: [1_000_000, 1, 0, 1_000_000]})
+        self.assertEqual(cached.covered, 0)
+        self.assertIsNone(cached.breakdown[0][2])
+
     def test_registry_is_idempotent_and_poster_names_never_collide(self):
         names = set()
         for k in KNOWN:

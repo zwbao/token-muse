@@ -10,7 +10,8 @@ description: 统计本地 AI Agent 或编程助手的年度 Token 用量，按�
 ## 首次安装并出图
 
 - 用户同时要求安装和生成图片时，完成安装后直接使用安装目录中的脚本生成图片。无需等待下一轮识别技能，也无需让用户自己敲命令。已经安装时复用现有目录。
-- 本仓库根目录包含 `SKILL.md`。使用 Codex 的 skill-installer 时，参数为 `--repo zwbao/token-muse --path . --name token-muse`。下文的 `<skill>` 指安装后本文件所在的绝对目录。
+- 本仓库根目录包含 `SKILL.md`。使用 Codex 的 skill-installer 时，优先传 `--repo zwbao/token-muse --path . --name token-muse --method download`。下文的 `<skill>` 指安装后本文件所在的绝对目录。
+- 首次安装后，在读取记录前用本机的 Python 运行 `python3 -I -B "<skill>/check_install.py"`（Windows 使用 `py -3`）。该检查无需第三方库，不读取日志或联网。部分 Git 稀疏检出会仅安装根目录。若此次新装的仓库缺少运行文件，先核对来源是本仓库、工作区干净且 `git -C "<skill>" config --bool core.sparseCheckout` 返回 `true`。允许联网安装时可运行 `git -C "<skill>" sparse-checkout disable` 补全文件，再检查一次。也可在空目录解压完整的发布包。保留已有安装及个人文件，离线时只用本地完整包。
 - 先查找本机已有的兼容 Python。仅在用户要求安装且缺少依赖时，在安装目录单独创建 `.venv`，用其中的 Python 按 `requirements.txt` 安装依赖。用户要求离线安装时，只使用本机现有包或离线安装包。准备环境后再读取日志。
 
 ## 选择数据

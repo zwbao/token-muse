@@ -42,7 +42,7 @@
 1. 在 `assets/` 增加透明的二乘二正方形 PNG，留出透明的中缝和四周边距。不要在画面上加入品牌文字和底框。
 2. 在 [pricing.py](../scripts/muse/pricing.py) 里登记公开家族、型号前缀和必要别名。在[价格表](../assets/prices-usd.json)中标注价格及来源，或登记缺价原因。未报价也可参与排名。
 3. 在 [poster.py](../scripts/muse/poster.py) 的 `ART` 中按出场顺序登记表情。格子编号依次为左上 0、右上 1、左下 2、右下 3。每一家族的首张是角色图鉴中的形象。前三个格子按同一家族的出场次序分配，第四个可选格用于单人特别表情。
-4. 使用 `sh scripts/run --gallery --scale 1 --out references/characters.png --force` 刷新总览，再用模拟数据测试单人、同家族连榜与不同家族混排。完全无法识别型号时只展示思考机器人，不虚构名次。
+4. 若增加了图集文件，同步更新根目录的 [安装检查](../check_install.py)。使用 `sh scripts/run --gallery --scale 1 --out references/characters.png --force` 刷新总览，再用模拟数据测试单人、同家族连榜与不同家族混排。完全无法识别型号时只展示思考机器人，不虚构名次。
 
 灵感取自 [token-wrapped](https://github.com/sleep9ull/token-wrapped) 的年度墙信息结构，以及中文社区对 [AI 拟人形象](https://genderswapai.com/zh-CN/ai-gijinka/brand-to-character) 的通用色彩、发饰与道具联想。程序和图形布局独立实现，未打包参考网站代码、用户截图或社区立绘。
 

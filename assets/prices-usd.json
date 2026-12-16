@@ -18,7 +18,8 @@
     "router-free": ["OpenRouter 免费版", "https://openrouter.ai/meta/muse-ember-1.1%3Afree"],
     "spark": ["讯飞开放平台 Lite 免费档", "https://www.xfyun.cn/doc/spark/HTTP%E8%B0%83%E7%94%A8%E6%96%87%E6%A1%A3.html"],
     "tencent": ["腾讯云国际站", "https://www.tencentcloud.com/document/product/1300/78937"],
-    "workbuddy": ["WorkBuddy 明确标注免费版本", "https://www.igetoken.com/deals/2026-11-workbuddy-hy4-flash-free/"]
+    "workbuddy": ["WorkBuddy 明确标注免费版本", "https://www.igetoken.com/deals/2026-11-workbuddy-hy4-flash-free/"],
+    "yi-old": ["Yi-Lightning 历史参考（约数）", "https://www.releasedmodels.com/models/yi-lightning"]
   },
   "unpriced": {
     "codex-auto-review": "自动审查路由，未记录底层型号",
@@ -26,8 +27,7 @@
     "hunyuan-4": "旧版合并标识，需从原始记录区分 Flash 与预览版",
     "hy4-preview-f": "专用预览标识，未查到可核实的对应单价",
     "kimi-for-coding": "订阅入口，无法确定当时的底层型号",
-    "spark-x1": "缺少可核对的美元标价",
-    "yi-lightning": "缺少可核对的美元标价"
+    "spark-x1": "暂未核实该计费版本的正式美元单价"
   },
   "rates": {
     "aion-2.0": [0.8, 0.2, 0.8, 1.6],
@@ -565,7 +565,8 @@
     "unslopnemo-12b": [0.4, null, 0.4, 0.4],
     "voxtral-small-24b-2507": [0.1, 0.01, 0.1, 0.3],
     "voxtral-small-2507": [0.1, 0.01, 0.1, 0.3],
-    "yi-large": [3, null, 3, 3]
+    "yi-large": [3, null, 3, 3],
+    "yi-lightning": [0.14, null, 0.14, 0.14]
   },
   "origin": {
     "aion-2.0": "router",
@@ -1103,6 +1104,7 @@
     "unslopnemo-12b": "router",
     "voxtral-small-24b-2507": "router",
     "voxtral-small-2507": "models",
-    "yi-large": "gateway"
+    "yi-large": "gateway",
+    "yi-lightning": "yi-old"
   }
 }

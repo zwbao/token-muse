@@ -15,9 +15,39 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT))
+import check_install  # noqa: E402
 from muse.poster import ART, cast, render  # noqa: E402
 from muse.report import Report  # noqa: E402
 from token_muse import entry  # noqa: E402
+
+
+class Installation(unittest.TestCase):
+    def test_install_check_covers_runtime_files(self):
+        required = set(check_install.REQUIRED)
+        scripts = set((ROOT / "scripts").rglob("*.py")) | {ROOT / "scripts/run"}
+        assets = {
+            p for p in (ROOT / "assets").rglob("*") if p.suffix in {".json", ".ttf", ".png", ".svg"}
+        }
+        self.assertTrue({p.relative_to(ROOT).as_posix() for p in scripts | assets} <= required)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(check_install.main(ROOT), 0)
+
+    def test_incomplete_root_fails_without_exposing_paths(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "SKILL.md").write_text("marker")
+            stderr = io.StringIO()
+            with contextlib.redirect_stderr(stderr):
+                self.assertEqual(check_install.main(root), 2)
+            self.assertIn("安装不完整", stderr.getvalue())
+            self.assertNotIn(tmp, stderr.getvalue())
+
+    def test_truncated_sticker_is_detected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "team-t.png"
+            path.write_bytes((ROOT / "assets/team-t.png").read_bytes()[:-5])
+            self.assertFalse(check_install.usable(path))
 
 
 class Offline(unittest.TestCase):

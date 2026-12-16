@@ -84,11 +84,13 @@ macOS 与 Linux 的启动器会查找本机已有的 Python 环境。也可用�
 
 ### 手动安装到技能目录
 
-本仓库根目录就是 Skill。使用 Codex 自带的 skill-installer 时，仓库参数为 `--repo zwbao/token-muse --path . --name token-muse`。你也可以将解压所得的 `token-muse` 目录放入客户端的技能目录，或直接在目标目录克隆。
+本仓库根目录就是 Skill。使用 Codex 自带的 skill-installer 时，推荐参数为 `--repo zwbao/token-muse --path . --name token-muse --method download`。你也可以将解压所得的 `token-muse` 目录放入客户端的技能目录，或直接在目标目录克隆。
 
 ```sh
 git clone https://github.com/zwbao/token-muse.git ~/.codex/skills/token-muse
 ```
+
+**提示安装成功却找不到脚本？** 在安装目录用 `python3 -I -B check_install.py` 检查文件（Windows 用 `py -3 -I -B check_install.py`）。检查不需要联网、安装额外依赖或读取个人日志。部分安装器通过 Git 稀疏检出仓库根目录时，会漏掉 `scripts/` 和 `assets/`。可以让 Codex 检查安装是否完整。刚装好的原仓库若启用了稀疏检出且没有本地改动，在该目录执行 `git sparse-checkout disable` 即可补全文件，可能需要联网。离线时可改用完整发布包。
 
 请在最终安装位置准备依赖，虚拟环境请勿跨目录搬运。若新技能没有出现在列表中，可尝试重新启动 Codex。参见 [Codex 官方安装说明](https://developers.openai.com/codex/skills/#install-curated-skills-for-local-use)。
 

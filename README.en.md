@@ -50,7 +50,9 @@ The demo uses a fixed synthetic data set and never scans your home directory. Th
 
 On Windows, use `py -3 -m venv .venv`, install the same requirements with `.venv\Scripts\python.exe -m pip install -r requirements.txt`, then use `.venv\Scripts\python.exe -B scripts\token_muse.py` in place of `sh scripts/run`.
 
-The skill lives at the repository root. The arguments for Codex's skill installer are `--repo zwbao/token-muse --path . --name token-muse`. For a manual install, place the extracted `token-muse` directory in `~/.codex/skills/` or another compatible skills directory, then install the dependencies there. If the skill does not appear, restart Codex. See the [Codex skills guide](https://developers.openai.com/codex/skills/#install-curated-skills-for-local-use).
+The skill lives at the repository root. Use `--repo zwbao/token-muse --path . --name token-muse --method download` with the Codex skill installer. For a manual install, place the extracted `token-muse` directory in `~/.codex/skills/` or another compatible skills directory, then install the dependencies there. If the skill does not appear, restart Codex. See the [Codex skills guide](https://developers.openai.com/codex/skills/#install-curated-skills-for-local-use).
+
+**Missing scripts after installation?** Run `python3 -I -B check_install.py` in the installed folder (on Windows, `py -3 -I -B check_install.py`). The check uses only the standard library and needs no network or usage logs. Some installers check out only the files at the repository root when using Git sparse checkout. Ask Codex to check for `scripts/` and `assets/`. For a fresh, clean sparse checkout of this repository, run `git sparse-checkout disable` inside the installed directory to retrieve the missing files. This may need internet access. For offline setup, use the complete release archive.
 
 </details>
 
